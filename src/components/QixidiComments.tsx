@@ -181,31 +181,34 @@ function CommentsSection({ site, config }: { site: ThemeSiteViewModel; config: S
           placeholder={labels.commentPlaceholder}
           aria-label={labels.commentPlaceholder}
         />
-        <div class="qx-tcs-emoji-picker" data-qx-emoji-picker="" hidden>
-          {EMOJI_GROUPS.map((group) => (
-            <div class="qx-tcs-emoji-category">
-              <div class="qx-tcs-emoji-category-title">{group.title}</div>
-              <div class="qx-tcs-emoji-list">
-                {group.items.map((emoji) => (
-                  <button type="button" class="qx-tcs-emoji-item" data-qx-emoji-item="" data-emoji={emoji} aria-label={emoji}>
-                    {emoji}
-                  </button>
+        <div class="qx-tcs-input-footer">
+          <div class="qx-tcs-input-footer-left">
+            <div class="qx-tcs-emoji-wrap">
+              <button
+                type="button"
+                class="qx-tcs-emoji-btn"
+                data-qx-emoji-btn=""
+                aria-label={labels.commentEmoji}
+                aria-haspopup="dialog"
+                aria-expanded="false"
+              >
+                <span class="qx-tcs-emoji-trigger" aria-hidden="true">😊</span>
+              </button>
+              <div class="qx-tcs-emoji-picker" data-qx-emoji-picker="" role="dialog" aria-label={labels.commentEmoji} hidden>
+                {EMOJI_GROUPS.map((group) => (
+                  <div class="qx-tcs-emoji-category">
+                    <div class="qx-tcs-emoji-category-title">{group.title}</div>
+                    <div class="qx-tcs-emoji-list">
+                      {group.items.map((emoji) => (
+                        <button type="button" class="qx-tcs-emoji-item" data-qx-emoji-item="" data-emoji={emoji} aria-label={emoji}>
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
-          ))}
-        </div>
-        <div class="qx-tcs-input-footer">
-          <div class="qx-tcs-input-footer-left">
-            <button
-              type="button"
-              class="qx-tcs-emoji-btn"
-              data-qx-emoji-btn=""
-              aria-label={labels.commentEmoji}
-              aria-expanded="false"
-            >
-              <span class="qx-tcs-emoji-trigger" aria-hidden="true">😊</span>
-            </button>
             <span class="qx-tcs-hint">{labels.commentHint}</span>
           </div>
           <button type="button" class="qx-tcs-submit-btn" data-qx-comment-submit="" disabled>

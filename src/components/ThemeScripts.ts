@@ -1612,6 +1612,22 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
   var picker = sec.querySelector("[data-qx-emoji-picker]");
   var emojiBtn = sec.querySelector("[data-qx-emoji-btn]");
   var replying = null;
+  var closePicker = () => {
+    if (!picker || picker.hidden) return;
+    picker.hidden = true;
+    picker.classList.remove("is-up");
+    if (emojiBtn) emojiBtn.setAttribute("aria-expanded", "false");
+  };
+  var openPicker = () => {
+    if (!picker || !emojiBtn) return;
+    picker.classList.remove("is-up");
+    picker.hidden = false;
+    emojiBtn.setAttribute("aria-expanded", "true");
+    var r = emojiBtn.getBoundingClientRect();
+    var vh = w.innerHeight || d.documentElement.clientHeight;
+    var ph = picker.offsetHeight || 0;
+    if (r.bottom + 10 + ph > vh - 8 && r.top - 10 - ph > 8) picker.classList.add("is-up");
+  };
 
   on(sec, "click", (e) => {
     if (!(e.target instanceof Element)) return;
@@ -1632,23 +1648,29 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     if (em) {
       e.preventDefault();
       insertAtCursor(input, em.getAttribute("data-emoji") || em.textContent || "");
-      if (picker) picker.hidden = true;
-      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", "false");
+      closePicker();
       return;
     }
     if (e.target.closest("[data-qx-emoji-btn]")) {
       e.preventDefault();
       if (!picker) return;
-      var open = picker.hidden;
-      picker.hidden = !open;
-      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", String(open));
+      if (picker.hidden) openPicker(); else closePicker();
       return;
     }
-    if (picker && !picker.hidden && !e.target.closest("[data-qx-emoji-picker]") && !e.target.closest("[data-qx-emoji-btn]")) {
-      picker.hidden = true;
-      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", "false");
-    }
+    if (picker && !picker.hidden && !e.target.closest("[data-qx-emoji-picker]")) closePicker();
   });
+  on(d, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (!picker || picker.hidden) return;
+    if (e.target.closest("[data-qx-emoji-picker]") || e.target.closest("[data-qx-emoji-btn]")) return;
+    closePicker();
+  });
+  on(d, "keydown", (e) => {
+    if (e.key !== "Escape" || !picker || picker.hidden) return;
+    closePicker();
+    if (emojiBtn) emojiBtn.focus();
+  });
+  on(w, "resize", closePicker);
 
   var safeUrl = (u) => {
     var t = String(u || "").trim();

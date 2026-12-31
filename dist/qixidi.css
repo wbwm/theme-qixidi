@@ -3436,19 +3436,51 @@ html.theme-qixidi.dark .qx-author-stats {
   background: color-mix(in srgb, var(--qx-ink) 5%, transparent);
   color: var(--qx-primary);
 }
+.qx-tcs-emoji-btn[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--qx-primary) 12%, transparent);
+  color: var(--qx-primary);
+}
 .qx-tcs-emoji-trigger {
   font-size: 19px;
   line-height: 1;
 }
+.qx-tcs-emoji-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+/* Emoji picker is a floating popup layer anchored to the trigger button */
 .qx-tcs-emoji-picker {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -8px;
+  z-index: 30;
+  width: 320px;
+  max-width: min(320px, calc(100vw - 72px));
+  max-height: 280px;
   padding: var(--qx-space-3);
-  margin-top: var(--qx-space-3);
-  max-width: 320px;
-  max-height: 300px;
   overflow-y: auto;
+  border: 1px solid var(--qx-border-light);
   border-radius: var(--qx-radius-md);
   background: var(--qx-surface);
-  box-shadow: var(--qx-shadow-md);
+  box-shadow: var(--qx-shadow-md), 0 8px 28px rgba(15, 23, 42, 0.14);
+  transform-origin: top left;
+  animation: qx-emoji-pop 0.16s ease;
+}
+.qx-tcs-emoji-picker.is-up {
+  top: auto;
+  bottom: calc(100% + 10px);
+  transform-origin: bottom left;
+}
+@keyframes qx-emoji-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .qx-tcs-emoji-category {
   margin-bottom: var(--qx-space-3);
