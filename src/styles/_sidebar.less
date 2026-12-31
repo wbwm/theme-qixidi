@@ -1,0 +1,248 @@
+/* ---------- Right sidebar (home / archive) ---------- */
+.qx-sidebar {
+  height: 100%;
+  min-height: 0;
+}
+
+.qx-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  padding-right: 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.qx-side-card {
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--qx-border);
+  animation: qx-side-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--delay, 0) * 50ms) both;
+
+  &:first-child {
+    padding-top: 6px;
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+@keyframes qx-side-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.qx-side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--qx-ink);
+  font-size: 14px;
+  font-weight: 600;
+
+  svg {
+    color: var(--qx-primary);
+    flex-shrink: 0;
+  }
+}
+
+/* Stats grid */
+.qx-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.qx-stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent, #3b82f6) 8%, transparent);
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+a.qx-stat:hover {
+  background: color-mix(in srgb, var(--accent, #3b82f6) 14%, transparent);
+  transform: translateY(-1px);
+}
+
+.qx-stat-num {
+  color: var(--qx-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.qx-stat-label {
+  color: var(--qx-ink-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* Hot posts */
+.qx-rank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qx-rank-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  transition: all 0.2s;
+
+  &:hover {
+    background: var(--qx-block-bg);
+  }
+}
+
+.qx-rank-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--qx-block-bg);
+  color: var(--qx-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.qx-rank-top-1 {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.qx-rank-top-2 {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.qx-rank-top-3 {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.qx-rank-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--qx-ink-light);
+  font-size: 14px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--qx-primary);
+  }
+}
+
+/* Site info card */
+.qx-side-info {
+  padding-top: 16px;
+}
+
+.qx-side-info-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qx-slogan {
+  min-width: 0;
+  color: var(--qx-ink-light);
+  font-family: var(--qx-font-logo);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.qx-running-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--qx-primary-light);
+  color: var(--qx-primary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.qx-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+.qx-social-link {
+  color: var(--qx-primary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: opacity 0.2s;
+
+  &:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+  }
+}
+
+.qx-side-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--qx-ink) 6%, transparent);
+  color: var(--qx-ink-faint);
+  font-size: 11px;
+
+  a {
+    color: var(--qx-ink-faint);
+    transition: color var(--qx-trans-fast);
+
+    &:hover {
+      color: var(--qx-primary);
+    }
+  }
+}
+
+.qx-side-version {
+  margin-left: auto;
+}

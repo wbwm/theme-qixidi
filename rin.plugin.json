@@ -1,0 +1,24 @@
+{
+  "manifestVersion": 2,
+  "id": "qixidi",
+  "kind": "theme",
+  "name": "Qixidi",
+  "version": "1.0.0",
+  "author": "jjww.cc",
+  "description": "Inspired by yuziwei.cn: pill navbar with search, numbered feed with a stats/ranking sidebar, a two-pane time-notes moments page and a year-timeline archive.",
+  "i18n": {
+    "zh-CN": {
+      "name": "栖息地",
+      "description": "参考 yuziwei.cn 的栖息地主题：胶囊导航与搜索、编号文章流与统计侧栏、左右分栏的时光小记动态页，以及年份时间线归档页。"
+    },
+    "zh-TW": {
+      "name": "棲息地",
+      "description": "參考 yuziwei.cn 的棲息地主題：膠囊導航與搜尋、編號文章流與統計側欄、左右分欄的時光小記動態頁，以及年份時間線歸檔頁。"
+    }
+  },
+  "defaultEnabled": false,
+  "locked": false,
+  "entry": "./src/index.ts",
+  "meta": "./src/meta.ts",
+  "styles": "./src/styles/qixidi.less"
+}

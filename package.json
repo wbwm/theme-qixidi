@@ -1,0 +1,41 @@
+{
+  "name": "@jjww/theme-qixidi",
+  "version": "1.0.0",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "description": "Qixidi theme for OpenRin, inspired by yuziwei.cn: pill navbar, numbered feed with stats sidebar, time-notes moments page and timeline archive",
+  "files": [
+    "rin.plugin.json",
+    "src",
+    "!src/**/__tests__",
+    "!src/**/*.test.*"
+  ],
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./meta": "./src/meta.ts",
+    "./styles/qixidi.less": "./src/styles/qixidi.less"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "styles": "lessc src/styles/qixidi.less dist/qixidi.css",
+    "validate": "node scripts/validate-inline-scripts.mjs"
+  },
+  "peerDependencies": {
+    "@openrin/contracts": "^1.2.2",
+    "@openrin/i18n": "^1.2.2",
+    "@openrin/theme-sdk": "^1.2.2",
+    "lucide": "^1.0.0"
+  },
+  "devDependencies": {
+    "@openrin/contracts": "1.2.5",
+    "@openrin/i18n": "1.2.5",
+    "@openrin/theme-sdk": "1.2.5",
+    "less": "^4.2.2",
+    "lucide": "^1.0.0",
+    "tsx": "^4.23.18",
+    "typescript": "^5.8.3"
+  }
+}
