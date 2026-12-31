@@ -26,7 +26,6 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
     slots.afterProse !== false &&
     slots.afterProse !== "" &&
     (!Array.isArray(slots.afterProse) || slots.afterProse.length > 0);
-  const beaconPayload = JSON.stringify({ entryId: entry.id });
 
   return (
     <BaseLayout
@@ -110,12 +109,6 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
               </div>
               <div class="qx-meta-right">
                 <span class="qx-meta-stat">{site.t("entry.readingTime", { minutes: entry.readingTimeMinutes })}</span>
-                <span
-                  class="qx-meta-stat qx-beacon"
-                  data-rin-beacon-url="/api/v1/analytics/visit"
-                  data-rin-beacon-payload={beaconPayload}
-                  data-rin-beacon-template="· __PV__ 次阅读 · __UV__ 访客"
-                />
                 {slots.entryMeta}
                 <span
                   class="qx-entry-admin-actions"
