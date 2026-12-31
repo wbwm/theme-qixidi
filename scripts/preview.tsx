@@ -44,9 +44,10 @@ const navItems = [
   { label: "归档", href: "/archive" },
   { label: "标签", href: "/tags" },
   { label: "友链", href: "/friends" },
-  { label: "留言板", href: "/guestbook" },
-  { label: "友圈", href: "/friends#feed" },
-  { label: "相册", href: "/album" },
+  { label: "留言板", href: "/guestbook", folded: true },
+  { label: "友链朋友圈", href: "/circle", folded: true },
+  { label: "相册", href: "/album", folded: true },
+  { label: "书影音墙", href: "/shelf", folded: true },
 ];
 
 const site: any = {
@@ -63,7 +64,7 @@ const site: any = {
   timezone: "Asia/Shanghai",
   localeLinks: [],
   navItems,
-  modules: { "ai-summary": true, search: true, comments: true, reactions: true, analytics: true },
+  modules: { auth: true, "ai-summary": true, search: true, comments: true, reactions: true, analytics: true },
   themeSettings: { footerSince: "2026", socialLinks: "GitHub|https://github.com/wbwm\nRSS|/rss.xml" },
   t,
 };
@@ -151,8 +152,7 @@ const moments: any[] = [
   },
 ];
 
-const loginBtn = jsx("button", { type: "button", children: "登录" });
-const emptySlots: any = { headerActions: loginBtn };
+const emptySlots: any = { headerActions: null };
 
 const cssLink = `<link rel="stylesheet" href="file:///${resolve(process.cwd(), "dist/qixidi.css").replace(/\\/g, "/")}">`;
 function write(name: string, node: any) {

@@ -15,9 +15,8 @@ interface Props {
   homeHref: string;
   headerActions?: SsrNode;
   searchPlaceholder: string;
+  origin?: string;
 }
-
-const MAX_PRIMARY = 5;
 
 function hasChildren(item: NavItem): item is NavItem & { readonly children: readonly ThemeNavItem[] } {
   return Array.isArray(item.children) && item.children.length > 0;
@@ -119,6 +118,8 @@ function renderDropdown(item: NavItem & { readonly children: readonly ThemeNavIt
   );
 }
 
+
+
 function MobileLink({ item }: { item: NavItem }) {
   return (
     <a
@@ -162,31 +163,27 @@ function MobileGroup({ label, children, active }: { label: string; children: rea
   );
 }
 
-export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlaceholder }: Props) {
-  const allItems: NavItem[] = site.navItems.filter((item) => !isSearchItem(item as NavItem));
-  const primary: NavItem[] = [];
-  const overflow: NavItem[] = [];
-  const albumIdx = allItems.findIndex((item) => /\/album\/?$/i.test((item.href.split(/[?#]/)[0] ?? "")));
-  if (albumIdx >= MAX_PRIMARY) {
-    allItems.forEach((item, idx) => {
-      if (idx < MAX_PRIMARY - 1) primary.push(item);
-    });
-    primary.push(allItems[albumIdx]!);
-    allItems.forEach((item, idx) => {
-      if (idx >= MAX_PRIMARY - 1 && idx !== albumIdx) overflow.push(item);
-    });
-  } else {
-    for (const item of allItems) {
-      if (primary.length < MAX_PRIMARY) primary.push(item);
-      else overflow.push(item);
-    }
-  }
+export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlaceholder, origin }: Props) {
+  const navItems: NavItem[] = site.navItems.filter((item) => !isSearchItem(item as NavItem));
+  // Honor the backend navigation "fold" divider: items before it stay in the
+  // primary bar, items after it (folded: true) go into the "More" menu.
+  const primary: NavItem[] = navItems.filter((item) => !item.folded);
+  const folded: NavItem[] = navItems.filter((item) => Boolean(item.folded));
+  const foldedActive = folded.some((item) => isItemActive(item));
   const suggestHref = `${homeHref.replace(/\/+$/, "")}/search`;
-  const showAdmin = site.embeddedAdminEnabled && readSettingBool(site, "showAdminEntry", true);
-  const moreChildren: readonly ThemeNavItem[] = overflow.flatMap((item) =>
+  const showAuth = Boolean((site.modules as Record<string, boolean | undefined>)["auth"]);
+  const showAdmin = !showAuth && site.embeddedAdminEnabled && readSettingBool(site, "showAdminEntry", true);
+  const moreChildren: readonly ThemeNavItem[] = folded.flatMap((item) =>
     hasChildren(item) ? [item as ThemeNavItem, ...item.children] : [item as ThemeNavItem],
   );
-
+  let host = "";
+  if (origin) {
+    try {
+      host = new URL(origin).host;
+    } catch {
+      host = origin.replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    }
+  }
   return (
     <header class="qx-header">
       <div class="qx-navbar">
@@ -244,14 +241,23 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
                 <div class="qx-nav-item">{renderLink(item)}</div>
               ),
             )}
-            {moreChildren.length > 0 ? (
-              <div class="qx-nav-item qx-dropdown">
+            {folded.length > 0 ? (
+              <div class={foldedActive ? "qx-nav-item qx-dropdown is-active" : "qx-nav-item qx-dropdown"} data-qx-nav-more="">
                 <button type="button" class="qx-nav-link qx-dropdown-trigger" aria-expanded="false" aria-haspopup="true">
                   <span>{labels.navMore}</span>
                   <Chevron />
                 </button>
-                <div class="qx-dropdown-menu">
-                  {moreChildren.map((child) => renderLink(child as NavItem, "qx-dropdown-link"))}
+                <div class="qx-dropdown-menu qx-dropdown-menu--more">
+                  {folded.map((item) =>
+                    hasChildren(item) ? (
+                      <div class="qx-dropdown-group">
+                        <div class="qx-dropdown-heading">{item.label}</div>
+                        {item.children.map((child) => renderLink(child, "qx-dropdown-link"))}
+                      </div>
+                    ) : (
+                      renderLink(item, "qx-dropdown-link")
+                    ),
+                  )}
                 </div>
               </div>
             ) : null}
@@ -272,7 +278,37 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
             <MoonIcon />
           </button>
           {headerActions ? <div class="qx-header-actions">{headerActions}</div> : null}
-          {showAdmin ? (
+          {showAuth ? (
+            <div class="qx-account" data-qx-account="">
+              <a href="/admin/login" class="qx-login-btn" data-qx-login-btn="">
+                {labels.login}
+              </a>
+              <button
+                type="button"
+                class="qx-avatar-btn"
+                data-qx-avatar-btn=""
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-label={labels.accountMenu}
+                hidden
+              >
+                <img data-qx-avatar-img="" alt="" hidden />
+                <span data-qx-avatar-initial="" />
+              </button>
+              <div class="qx-account-menu" data-qx-account-menu="" role="menu" hidden>
+                <div class="qx-account-head">
+                  <span class="qx-account-name" data-qx-account-name="" />
+                  <span class="qx-account-sub" data-qx-account-sub="" />
+                </div>
+                <a class="qx-account-link" href="/admin/" role="menuitem">
+                  {labels.adminDashboard}
+                </a>
+                <button type="button" class="qx-account-link qx-account-logout" data-qx-logout="" role="menuitem">
+                  {labels.logout}
+                </button>
+              </div>
+            </div>
+          ) : showAdmin ? (
             <a href="/admin/" class="qx-icon-btn qx-admin-entry" aria-label={labels.adminDashboard} title={labels.adminDashboard}>
               <Icon icon={Settings} size={17} />
             </a>
@@ -303,7 +339,7 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
               ),
             )}
             {moreChildren.length > 0 ? (
-              <MobileGroup label={labels.navMore} children={moreChildren} active={overflow.some((item) => isItemActive(item))} />
+              <MobileGroup label={labels.navMore} children={moreChildren} active={foldedActive} />
             ) : null}
           </nav>
           {site.localeLinks.length > 1 ? (
@@ -317,6 +353,82 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
           ) : null}
         </div>
       </div>
+
+      {showAuth ? (
+        <div
+          class="qx-login-modal"
+          data-qx-login-modal=""
+          data-label-submit={labels.loginSubmit}
+          data-label-submitting={labels.loginSubmitting}
+          data-label-error={labels.loginError}
+          data-label-network={labels.loginNetworkError}
+          data-label-show-pass={labels.showPassword}
+          data-label-hide-pass={labels.hidePassword}
+          hidden
+        >
+          <div class="qx-login-backdrop" data-qx-login-close="" />
+          <div class="qx-login-dialog" role="dialog" aria-modal="true" aria-labelledby="qx-login-title">
+            <div class="qx-login-card">
+              <button type="button" class="qx-login-close" data-qx-login-close="" aria-label={labels.loginClose}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+              <div class="qx-login-brand">
+                <span class="qx-login-brand-icon">
+                  <Droplet />
+                </span>
+                <div class="qx-login-brand-name">{site.siteName}</div>
+                {site.siteDescription ? <p class="qx-login-brand-desc">{site.siteDescription}</p> : null}
+                <span class="qx-login-brand-rule" aria-hidden="true" />
+                {host ? <div class="qx-login-brand-url">{host}</div> : null}
+              </div>
+              <div class="qx-login-body">
+                <h2 id="qx-login-title" class="qx-login-title">{labels.loginTitle}</h2>
+                <p class="qx-login-sub">{labels.loginSubtitle}</p>
+                <form class="qx-login-form" data-qx-login-form="">
+                  <input
+                    type="text"
+                    name="username"
+                    class="qx-login-input"
+                    placeholder={labels.loginUsernamePlaceholder}
+                    aria-label={labels.loginUsernamePlaceholder}
+                    autocomplete="username"
+                    required
+                    data-qx-login-username=""
+                  />
+                  <div class="qx-login-pass">
+                    <input
+                      type="password"
+                      name="password"
+                      class="qx-login-input"
+                      placeholder={labels.loginPasswordPlaceholder}
+                      aria-label={labels.loginPasswordPlaceholder}
+                      autocomplete="current-password"
+                      required
+                      data-qx-login-password=""
+                    />
+                    <button type="button" class="qx-login-eye" data-qx-login-eye="" aria-label={labels.showPassword}>
+                      <svg class="qx-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+                        <circle cx="12" cy="12" r="2.8" />
+                      </svg>
+                      <svg class="qx-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 3l18 18M10.6 5.7A10.9 10.9 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a18.2 18.2 0 0 1-3.3 4.1M6.3 6.8A18 18 0 0 0 2 12s3.6 6.5 10 6.5c1.5 0 2.9-.3 4.1-.9" />
+                        <path d="M9.9 9.9a2.8 2.8 0 0 0 4.1 4.1" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="qx-login-error" data-qx-login-error="" role="alert" hidden />
+                  <button type="submit" class="qx-login-submit" data-qx-login-submit="">
+                    {labels.loginSubmit}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

@@ -59,6 +59,17 @@ export const HEAD_QIXIDI_SCRIPT = compactInlineJs(`(() => {
     r.classList.toggle("dark", dk);
     r.classList.toggle("light", !dk);
   } catch {}
+  try {
+    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    var p0 = location.pathname;
+    var isHome = p0 === "/" || p0 === "/en" || p0 === "/en/";
+    if (nav && nav.type === "reload" && isHome && !location.hash) {
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      window.scrollTo(0, 0);
+      document.addEventListener("DOMContentLoaded", function () { window.scrollTo(0, 0); });
+      window.addEventListener("load", function () { window.scrollTo(0, 0); });
+    }
+  } catch {}
 })();`);
 
 export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
@@ -158,6 +169,138 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         }
       });
     });
+    // Account: login button + sign-in modal + logged-in avatar menu
+    var account = hdr.querySelector("[data-qx-account]");
+    var loginModal = d.querySelector("[data-qx-login-modal]");
+    if (account && loginModal) {
+      var loginBtn = account.querySelector("[data-qx-login-btn]");
+      var avatarBtn = account.querySelector("[data-qx-avatar-btn]");
+      var accMenu = account.querySelector("[data-qx-account-menu]");
+      var setAccMenu = (open) => {
+        if (!accMenu) return;
+        accMenu.hidden = !open;
+        if (avatarBtn) avatarBtn.setAttribute("aria-expanded", String(open));
+      };
+      if (avatarBtn) on(avatarBtn, "click", (e) => { e.preventDefault(); e.stopPropagation(); setAccMenu(accMenu ? accMenu.hidden : false); });
+      if (accMenu) on(accMenu, "click", (e) => { e.stopPropagation(); });
+      on(d, "click", (e) => { if (accMenu && !account.contains(e.target)) setAccMenu(false); });
+      var applyUser = (user) => {
+        if (!user) return;
+        if (loginBtn) loginBtn.hidden = true;
+        if (avatarBtn) avatarBtn.hidden = false;
+        var uname = user.username || "";
+        var name = user.displayName || user.name || user.nickname || uname || "User";
+        var initial = String(name).trim().charAt(0).toUpperCase() || "U";
+        var img = account.querySelector("[data-qx-avatar-img]");
+        var initialEl = account.querySelector("[data-qx-avatar-initial]");
+        var src = user.avatar || user.avatarUrl || user.avatar_url || user.image || "";
+        if (img && src) {
+          img.hidden = false;
+          if (initialEl) initialEl.hidden = true;
+          on(img, "error", () => { img.hidden = true; if (initialEl) { initialEl.hidden = false; initialEl.textContent = initial; } });
+          img.src = src;
+        } else if (initialEl) {
+          initialEl.hidden = false;
+          initialEl.textContent = initial;
+        }
+        var nameEl = account.querySelector("[data-qx-account-name]");
+        var subEl = account.querySelector("[data-qx-account-sub]");
+        if (nameEl) nameEl.textContent = name;
+        if (subEl) subEl.textContent = uname && uname !== name ? uname : "";
+        d.querySelectorAll(".qx-admin-entry").forEach((el) => { el.hidden = true; });
+      };
+      fetch("/api/v1/auth/me", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+        .then((res) => res.ok ? res.json() : null)
+        .then((j) => { if (j && j.user) applyUser(j.user); })
+        .catch(() => {});
+      var logoutBtn = account.querySelector("[data-qx-logout]");
+      if (logoutBtn) on(logoutBtn, "click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        logoutBtn.disabled = true;
+        fetch("/api/v1/auth/logout", { method: "POST", headers: { Accept: "application/json" }, credentials: "same-origin" })
+          .catch(() => {})
+          .then(() => { w.location.reload(); });
+      });
+      var loginForm = loginModal.querySelector("[data-qx-login-form]");
+      var loginErr = loginModal.querySelector("[data-qx-login-error]");
+      var loginSubmit = loginModal.querySelector("[data-qx-login-submit]");
+      var loginUser = loginModal.querySelector("[data-qx-login-username]");
+      var loginPass = loginModal.querySelector("[data-qx-login-password]");
+      var loginEye = loginModal.querySelector("[data-qx-login-eye]");
+      var loginBusy = false;
+      var setLoginErr = (msg) => {
+        if (!loginErr) return;
+        loginErr.textContent = msg || "";
+        loginErr.hidden = !msg;
+      };
+      var closeLogin = () => {
+        if (loginModal.hidden) return;
+        loginModal.hidden = true;
+        r.classList.remove("qx-modal-open");
+        if (loginPass) loginPass.value = "";
+        setLoginErr("");
+      };
+      var openLogin = () => {
+        closeSearch();
+        setAccMenu(false);
+        setMenu(false);
+        loginModal.hidden = false;
+        r.classList.add("qx-modal-open");
+        setLoginErr("");
+        w.setTimeout(() => { if (loginUser) { try { loginUser.focus(); } catch {} } }, 30);
+      };
+      Array.prototype.slice.call(hdr.querySelectorAll("[data-qx-login-btn]")).forEach((btn) => {
+        on(btn, "click", (e) => { e.preventDefault(); openLogin(); });
+      });
+      Array.prototype.slice.call(loginModal.querySelectorAll("[data-qx-login-close]")).forEach((btn) => {
+        on(btn, "click", (e) => { e.preventDefault(); closeLogin(); });
+      });
+      on(d, "keydown", (e) => { if (e.key === "Escape") closeLogin(); });
+      if (loginEye && loginPass) on(loginEye, "click", (e) => {
+        e.preventDefault();
+        var show = loginPass.type === "password";
+        loginPass.type = show ? "text" : "password";
+        loginEye.classList.toggle("is-visible", show);
+        loginEye.setAttribute("aria-label", show ? (loginModal.getAttribute("data-label-hide-pass") || "Hide password") : (loginModal.getAttribute("data-label-show-pass") || "Show password"));
+      });
+      if (loginForm) on(loginForm, "submit", (e) => {
+        e.preventDefault();
+        if (loginBusy) return;
+        var u = loginUser ? loginUser.value.trim() : "";
+        var p = loginPass ? loginPass.value : "";
+        if (!u) { setLoginErr(loginUser && loginUser.validationMessage ? loginUser.validationMessage : ""); if (loginUser) loginUser.focus(); return; }
+        if (!p) { setLoginErr(loginPass && loginPass.validationMessage ? loginPass.validationMessage : ""); if (loginPass) loginPass.focus(); return; }
+        loginBusy = true;
+        setLoginErr("");
+        var label0 = loginSubmit ? loginSubmit.textContent : "";
+        if (loginSubmit) { loginSubmit.disabled = true; loginSubmit.textContent = loginModal.getAttribute("data-label-submitting") || "..."; }
+        fetch("/api/v1/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ username: u, password: p, mode: "cookie" }),
+        })
+          .then((res) => res.json().catch(() => null).then((j) => ({ ok: res.ok, status: res.status, j: j })))
+          .then((rr) => {
+            if (rr.ok) { w.location.reload(); return; }
+            var key = rr.j && rr.j.error && rr.j.error.messageKey;
+            var msg = (rr.status === 400 || rr.status === 401 || key === "auth.invalidCredentials" || key === "auth.invalidLoginPayload")
+              ? (loginModal.getAttribute("data-label-error") || "")
+              : (loginModal.getAttribute("data-label-network") || "");
+            setLoginErr(msg);
+            if (loginPass) { loginPass.value = ""; loginPass.focus(); }
+            loginBusy = false;
+            if (loginSubmit) { loginSubmit.disabled = false; loginSubmit.textContent = label0 || loginModal.getAttribute("data-label-submit") || ""; }
+          })
+          .catch(() => {
+            setLoginErr(loginModal.getAttribute("data-label-network") || "");
+            loginBusy = false;
+            if (loginSubmit) { loginSubmit.disabled = false; loginSubmit.textContent = label0 || loginModal.getAttribute("data-label-submit") || ""; }
+          });
+      });
+    }
+
     // Search box (always-visible pill with history dropdown)
     var searchEl = hdr.querySelector("[data-qx-search]");
     var closeSearch = () => {};
@@ -372,9 +515,6 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         var items = j && Array.isArray(j.items) ? j.items : [];
         if (!items.length) return;
         var frag = d.createDocumentFragment();
-        var sep = d.createElement("span");
-        sep.className = "qx-tab-divider";
-        frag.appendChild(sep);
         items.slice(0, 10).forEach((c) => {
           var a = d.createElement("a");
           var on = activeCat !== "" && String(c.slug) === activeCat;

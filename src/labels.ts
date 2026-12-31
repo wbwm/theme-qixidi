@@ -11,6 +11,18 @@ export interface QixidiLabels {
   themeDark: string;
   backToTop: string;
   adminDashboard: string;
+  login: string;
+  logout: string;
+  accountMenu: string;
+  loginTitle: string;
+  loginSubtitle: string;
+  loginUsernamePlaceholder: string;
+  loginPasswordPlaceholder: string;
+  loginSubmit: string;
+  loginSubmitting: string;
+  loginError: string;
+  loginNetworkError: string;
+  loginClose: string;
   recentPosts: string;
   viewAllPosts: string;
   emptyPosts: string;
@@ -151,6 +163,18 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     themeDark: "深色模式",
     backToTop: "回到顶部",
     adminDashboard: "管理后台",
+    login: "登录",
+    logout: "退出登录",
+    accountMenu: "账号菜单",
+    loginTitle: "欢迎回来",
+    loginSubtitle: "登录您的账号以继续",
+    loginUsernamePlaceholder: "用户名",
+    loginPasswordPlaceholder: "密码",
+    loginSubmit: "登录",
+    loginSubmitting: "登录中…",
+    loginError: "用户名或密码错误",
+    loginNetworkError: "登录失败，请稍后重试",
+    loginClose: "关闭登录弹窗",
     recentPosts: "最新文章",
     viewAllPosts: "查看所有文章",
     emptyPosts: "这里还没有文章，先坐一坐吧。",
@@ -289,6 +313,18 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     themeDark: "深色模式",
     backToTop: "回到頂部",
     adminDashboard: "管理後台",
+    login: "登入",
+    logout: "登出",
+    accountMenu: "帳號選單",
+    loginTitle: "歡迎回來",
+    loginSubtitle: "登入您的帳號以繼續",
+    loginUsernamePlaceholder: "使用者名稱",
+    loginPasswordPlaceholder: "密碼",
+    loginSubmit: "登入",
+    loginSubmitting: "登入中…",
+    loginError: "使用者名稱或密碼錯誤",
+    loginNetworkError: "登入失敗，請稍後重試",
+    loginClose: "關閉登入視窗",
     recentPosts: "最新文章",
     viewAllPosts: "查看所有文章",
     emptyPosts: "這裡還沒有文章，先坐一坐吧。",
@@ -427,6 +463,18 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     themeDark: "Dark mode",
     backToTop: "Back to top",
     adminDashboard: "Admin Dashboard",
+    login: "Log in",
+    logout: "Log out",
+    accountMenu: "Account menu",
+    loginTitle: "Welcome back",
+    loginSubtitle: "Sign in to your account to continue",
+    loginUsernamePlaceholder: "Username",
+    loginPasswordPlaceholder: "Password",
+    loginSubmit: "Log in",
+    loginSubmitting: "Signing in…",
+    loginError: "Incorrect username or password",
+    loginNetworkError: "Sign-in failed. Please try again.",
+    loginClose: "Close sign-in dialog",
     recentPosts: "Recent Posts",
     viewAllPosts: "View all posts",
     emptyPosts: "No posts here yet. Pull up a chair.",
@@ -565,6 +613,18 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     themeDark: "ダークモード",
     backToTop: "ページ上部へ",
     adminDashboard: "管理画面",
+    login: "ログイン",
+    logout: "ログアウト",
+    accountMenu: "アカウントメニュー",
+    loginTitle: "おかえりなさい",
+    loginSubtitle: "アカウントにログインして続行",
+    loginUsernamePlaceholder: "ユーザー名",
+    loginPasswordPlaceholder: "パスワード",
+    loginSubmit: "ログイン",
+    loginSubmitting: "ログイン中…",
+    loginError: "ユーザー名またはパスワードが違います",
+    loginNetworkError: "ログインに失敗しました。しばらくしてから再度お試しください。",
+    loginClose: "ログイン画面を閉じる",
     recentPosts: "最近の記事",
     viewAllPosts: "すべての記事を見る",
     emptyPosts: "まだ記事がありません。",

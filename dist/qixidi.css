@@ -967,6 +967,23 @@ html.theme-qixidi :focus-visible {
   visibility: visible;
   transform: translate(-50%, 0);
 }
+.qx-dropdown-menu--more {
+  min-width: 176px;
+}
+.qx-dropdown-group + .qx-dropdown-group,
+.qx-dropdown-group + .qx-dropdown-link,
+.qx-dropdown-link + .qx-dropdown-group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--qx-border-light);
+}
+.qx-dropdown-heading {
+  padding: 6px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--qx-ink-muted);
+}
 .qx-dropdown-link {
   display: flex;
   align-items: center;
@@ -1369,20 +1386,442 @@ html.qx-menu-open body {
     min-width: 0;
   }
   .qx-theme-toggle,
-  .qx-admin-entry {
+  .qx-admin-entry,
+  .qx-header-actions {
     display: none;
   }
-  .qx-header-actions > a,
-  .qx-header-actions > button {
+  .qx-login-btn {
     height: 34px;
-    padding: 0 14px;
+    padding: 0 16px;
     font-size: 13.5px;
+  }
+  .qx-avatar-btn {
+    width: 34px;
+    height: 34px;
   }
   .qx-shell {
     padding-top: 62px;
   }
   .qx-footer {
     margin-top: 24px;
+  }
+}
+/* ---------- Account: login pill, avatar menu, sign-in modal ---------- */
+.qx-account {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.qx-login-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--qx-radius-full);
+  background: var(--qx-ink);
+  color: var(--qx-page-bg);
+  font-family: var(--qx-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s;
+}
+.qx-login-btn:hover {
+  background: var(--qx-primary);
+  color: var(--qx-on-primary, #fff);
+  box-shadow: var(--qx-shadow-md);
+  transform: translateY(-1px);
+}
+.qx-login-btn[hidden] {
+  display: none;
+}
+.qx-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 50%;
+  background: var(--qx-ink);
+  color: var(--qx-page-bg);
+  font-family: var(--qx-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.qx-avatar-btn:hover {
+  transform: scale(1.08);
+}
+.qx-avatar-btn[hidden] {
+  display: none;
+}
+.qx-avatar-btn img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.qx-avatar-btn img[hidden] {
+  display: none;
+}
+.qx-avatar-btn span[hidden] {
+  display: none;
+}
+.qx-account-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 95;
+  min-width: 184px;
+  padding: 6px;
+  border: 1px solid var(--qx-border);
+  border-radius: var(--qx-radius-lg);
+  background: var(--qx-dropdown-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--qx-shadow-lg);
+  box-sizing: border-box;
+}
+.qx-account-menu[hidden] {
+  display: none;
+}
+.qx-account-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--qx-border-light);
+}
+.qx-account-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--qx-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qx-account-sub {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--qx-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qx-account-sub:empty {
+  display: none;
+}
+.qx-account-link {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--qx-radius-md);
+  background: transparent;
+  color: var(--qx-ink-light);
+  font-family: var(--qx-font-body);
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--qx-trans-fast);
+}
+.qx-account-link:hover {
+  color: var(--qx-ink);
+  background: var(--qx-surface-dim);
+}
+.qx-account-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* Sign-in modal */
+.qx-login-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10001;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 20px;
+}
+.qx-login-modal[hidden] {
+  display: none;
+}
+.qx-login-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  animation: qx-fade-in 0.2s ease;
+}
+.qx-login-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  animation: qx-login-pop 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes qx-login-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.qx-login-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--qx-paper);
+  box-shadow: var(--qx-shadow-float);
+}
+.qx-login-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--qx-ink-light);
+  cursor: pointer;
+  transition: all var(--qx-trans-fast);
+}
+.qx-login-close:hover {
+  background: var(--qx-surface-dim);
+  color: var(--qx-ink);
+}
+.qx-login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 36px 24px;
+  background: linear-gradient(160deg, #56779f 0%, var(--qx-primary) 55%, #2c415d 100%);
+  color: #fff;
+  text-align: center;
+}
+.qx-login-brand-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.qx-login-brand-icon .qx-logo-mark {
+  width: 32px;
+  height: 32px;
+  color: #fff;
+}
+.qx-login-brand-name {
+  font-family: var(--qx-font-logo);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 3px;
+  line-height: 1.3;
+}
+.qx-login-brand-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.86);
+}
+.qx-login-brand-rule {
+  width: 40px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.4);
+}
+.qx-login-brand-url {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.qx-login-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 44px 40px 40px;
+}
+.qx-login-title {
+  margin: 0 0 8px;
+  font-family: var(--qx-font-logo);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--qx-ink);
+}
+.qx-login-sub {
+  margin: 0 0 22px;
+  font-size: 13px;
+  color: var(--qx-ink-muted);
+}
+.qx-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.qx-login-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--qx-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--qx-surface);
+  color: var(--qx-ink);
+  font-family: var(--qx-font-body);
+  font-size: 14px;
+  transition: border-color var(--qx-trans), box-shadow var(--qx-trans);
+}
+.qx-login-input::placeholder {
+  color: var(--qx-ink-faint);
+}
+.qx-login-input:focus {
+  border-color: var(--qx-primary);
+  box-shadow: 0 0 0 3px rgba(61, 90, 128, 0.14);
+}
+.qx-login-pass {
+  position: relative;
+  display: block;
+}
+.qx-login-pass .qx-login-input {
+  padding-right: 44px;
+}
+.qx-login-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--qx-ink-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.qx-login-eye:hover {
+  color: var(--qx-ink);
+}
+.qx-login-eye svg {
+  width: 18px;
+  height: 18px;
+}
+.qx-login-eye .qx-eye-off {
+  display: none;
+}
+.qx-login-eye.is-visible .qx-eye-open {
+  display: none;
+}
+.qx-login-eye.is-visible .qx-eye-off {
+  display: block;
+}
+.qx-login-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(192, 57, 43, 0.08);
+  color: #b03a2e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.qx-login-error[hidden] {
+  display: none;
+}
+html.theme-qixidi.dark .qx-login-error {
+  background: rgba(231, 111, 81, 0.14);
+  color: #f2a48f;
+}
+.qx-login-submit {
+  height: 44px;
+  border: none;
+  border-radius: 8px;
+  background: var(--qx-primary);
+  color: var(--qx-on-primary, #fff);
+  font-family: var(--qx-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.qx-login-submit:hover {
+  filter: brightness(1.06);
+}
+.qx-login-submit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+html.qx-modal-open,
+html.qx-modal-open body {
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  .qx-login-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qx-login-brand {
+    gap: 8px;
+    padding: 22px 20px;
+  }
+  .qx-login-brand-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+  .qx-login-brand-icon .qx-logo-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .qx-login-brand-name {
+    font-size: 20px;
+  }
+  .qx-login-brand-rule,
+  .qx-login-brand-url {
+    display: none;
+  }
+  .qx-login-body {
+    padding: 24px 22px 26px;
+  }
+  .qx-login-close {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .qx-login-close:hover {
+    background: rgba(255, 255, 255, 0.28);
+    color: #fff;
   }
 }
 /* ---------- Right sidebar (home / archive) ---------- */
@@ -1635,14 +2074,6 @@ html.theme-qixidi.dark .qx-tab-bar.is-sticky {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-}
-.qx-tab-divider {
-  flex-shrink: 0;
-  width: 1px;
-  height: 14px;
-  margin: 0 4px;
-  background: var(--qx-border-strong);
-  opacity: 0.7;
 }
 .qx-tab {
   display: inline-flex;

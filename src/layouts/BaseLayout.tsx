@@ -22,8 +22,8 @@ export interface QixidiLayoutProps {
 }
 
 const SEARCH_PLACEHOLDER: Record<string, string> = {
-  "zh-CN": "探索栖息地",
-  "zh-TW": "探索棲息地",
+  "zh-CN": "搜索文章与动态",
+  "zh-TW": "搜尋文章與動態",
   ja: "サイト内を検索",
   en: "Search the site",
 };
@@ -77,6 +77,7 @@ export function BaseLayout({
               homeHref={homeHref}
               headerActions={headerActions}
               searchPlaceholder={placeholder}
+              origin={render.origin}
             />
 
             {render.pageBanner ? <div class="rin-slot-banner qx-slot-banner">{render.pageBanner}</div> : null}

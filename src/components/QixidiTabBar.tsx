@@ -1,6 +1,5 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import type { ThemeSiteViewModel } from "@openrin/theme-sdk";
-import { getQixidiLabels } from "../labels.ts";
 import { getUiText } from "../lib/text.ts";
 
 interface Props {
@@ -10,7 +9,6 @@ interface Props {
 }
 
 export function QixidiTabBar({ site, activeSlug }: Props) {
-  const labels = getQixidiLabels(site.locale);
   const ui = getUiText(site.locale);
   const isCategory = Boolean(activeSlug);
   return (
@@ -28,14 +26,7 @@ export function QixidiTabBar({ site, activeSlug }: Props) {
         >
           {ui.latest}
         </a>
-        <a class="qx-tab" href={buildLocalizedPath("/moments", site.locale, site.defaultLocale)}>
-          {ui.moments}
-        </a>
-        <a class="qx-tab" href={buildLocalizedPath("/archive", site.locale, site.defaultLocale)}>
-          {labels.archiveTitle}
-        </a>
       </div>
-      <span class="qx-tab-divider" aria-hidden="true" />
       <div class="qx-tab-group qx-tab-extra" data-qx-tab-extra="" />
     </nav>
   );
