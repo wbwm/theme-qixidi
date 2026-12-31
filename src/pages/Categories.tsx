@@ -1,7 +1,6 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { Icon, RinEmptyState, type ThemePageProps } from "@openrin/theme-sdk";
 import { CornerDownRight, Folder } from "lucide";
-import { QixidiPageHeading } from "../components/QixidiPageHeading.tsx";
 import { QixidiSidebar } from "../components/QixidiSidebar.tsx";
 import { getQixidiLabels } from "../labels.ts";
 import { readSettingBool } from "../lib/settings.ts";
@@ -73,17 +72,11 @@ export function Categories({ model, slots, render }: ThemePageProps<CategoriesPa
       description={labels.categoriesSubtitle}
       bodyClass="qx-page-categories"
     >
-      <div class="qx-page">
-        <QixidiPageHeading
-          title={labels.categoriesTitle}
-          count={`共 ${totalCount} 个`}
-          subtitle={labels.categoriesSubtitle}
-          action={
-            <a class="qx-content-link" href={buildLocalizedPath("/archive", site.locale, site.defaultLocale)}>
-              {labels.browseArchive} →
-            </a>
-          }
-        />
+      <div class="qx-label-page">
+        <div class="qx-bm-page-header">
+          <h1 class="qx-bm-page-title">{labels.categoriesTitle}</h1>
+          <p class="qx-bm-page-count">共 {totalCount} 个</p>
+        </div>
 
         {categories.length === 0 ? (
           <RinEmptyState title={labels.categoriesTitle} />
