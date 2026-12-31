@@ -602,7 +602,8 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
   };
   if (sentinel && feedEl) {
-    if (w.__qxHomeReset) { w.scrollTo(0, 0); w.__qxHomeReset = false; }
+    var holdAuto = Boolean(w.__qxHomeReset);
+    if (holdAuto) { w.scrollTo(0, 0); w.__qxHomeReset = false; }
     var feedLoading = false;
     var appendPage = (html) => {
       var doc = new DOMParser().parseFromString(html, "text/html");
@@ -647,16 +648,37 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
       if (!sentinel.classList.contains("is-error")) return;
       loadNext();
     });
-    if ("IntersectionObserver" in w) {
-      var feedObserverRef = new IntersectionObserver((entries) => {
-        entries.forEach((en) => { if (en.isIntersecting && !sentinel.classList.contains("is-error")) loadNext(); });
-      }, { rootMargin: "320px 0px" });
-      feedObserver = feedObserverRef;
-      feedObserverRef.observe(sentinel);
+    var attachFeedAuto = () => {
+      if (feedObserver) return;
+      if ("IntersectionObserver" in w) {
+        var feedObserverRef = new IntersectionObserver((entries) => {
+          entries.forEach((en) => { if (en.isIntersecting && !sentinel.classList.contains("is-error")) loadNext(); });
+        }, { rootMargin: "320px 0px" });
+        feedObserver = feedObserverRef;
+        feedObserverRef.observe(sentinel);
+      } else {
+        on(w, "scroll", () => {
+          if (sentinel.getBoundingClientRect().top < w.innerHeight + 320) loadNext();
+        }, { passive: true });
+      }
+    };
+    if (holdAuto) {
+      // Reloaded homepage: wait until the scroll reset settles (or the user
+      // starts scrolling) before arming auto load-more, otherwise the restored
+      // scroll offset would immediately pull the next page.
+      var armed = false;
+      var armFeedAuto = () => {
+        if (armed) return;
+        armed = true;
+        attachFeedAuto();
+      };
+      on(w, "wheel", armFeedAuto, { passive: true, once: true });
+      on(w, "touchstart", armFeedAuto, { passive: true, once: true });
+      on(w, "keydown", armFeedAuto, { once: true });
+      on(d, "click", armFeedAuto, { once: true });
+      w.setTimeout(armFeedAuto, 1000);
     } else {
-      on(w, "scroll", () => {
-        if (sentinel.getBoundingClientRect().top < w.innerHeight + 320) loadNext();
-      }, { passive: true });
+      attachFeedAuto();
     }
   }
 
