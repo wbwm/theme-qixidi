@@ -3053,6 +3053,9 @@ html.theme-qixidi.dark .qx-author-stats {
   padding-left: 32px;
 }
 /* Host slots below the article (comments plugin output is hidden in favour of our own) */
+.rin-comments-fab {
+  display: none !important;
+}
 .qx-host-after-content .rin-comments-wrap {
   display: none !important;
 }

@@ -876,15 +876,17 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
         if (c) c.textContent = String(Math.max(0, count));
       }
     };
+    var likeSeq = 0;
     if (likeBtn) setLike(readKeys().indexOf("like") >= 0, null);
     fetch("/api/v1/reactions/" + encodeURIComponent(entryId), { headers: { Accept: "application/json" } })
       .then((r) => r.ok ? r.json() : null)
       .then((j) => {
-        if (j && j.counts) setLike(readKeys().indexOf("like") >= 0, Number(j.counts.like || 0));
+        if (likeSeq === 0 && j && j.counts) setLike(readKeys().indexOf("like") >= 0, Number(j.counts.like || 0));
       }).catch(() => {});
     if (likeBtn) {
       on(likeBtn, "click", (e) => {
         e.preventDefault();
+        var seq = ++likeSeq;
         var keys = readKeys();
         var active = keys.indexOf("like") >= 0;
         var next = !active;
@@ -902,9 +904,12 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
           if (!r.ok) throw new Error("http " + r.status);
           return r.json();
         }).then((j) => {
+          if (seq !== likeSeq) return;
+          if (j && typeof j.active === "boolean") setLike(j.active, null);
           if (j && j.counts) setLike(j.active !== false, Number(j.counts.like || 0));
           else if (j && typeof j.count === "number") setLike(j.active !== false, j.count);
         }).catch(() => {
+          if (seq !== likeSeq) return;
           setLike(active, base);
           var k2 = readKeys().filter((k) => k !== "like");
           if (active) k2.push("like");
