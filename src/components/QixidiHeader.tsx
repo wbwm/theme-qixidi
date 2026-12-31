@@ -218,9 +218,6 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
             data-label-empty={labels.searchHistoryEmpty}
             data-label-clear={labels.searchHistoryClear}
           >
-            <button type="button" class="qx-search-btn" data-qx-search-btn="" aria-label={labels.searchSubmit}>
-              <SearchIcon />
-            </button>
             <form class="qx-search-form" action={suggestHref} method="get" role="search" data-qx-search-form="">
               <SearchIcon />
               <input

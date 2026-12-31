@@ -158,16 +158,14 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         }
       });
     });
-    // Search box (collapsed icon -> expanded pill on desktop, always pill on mobile)
+    // Search box (always-visible pill with history dropdown)
     var searchEl = hdr.querySelector("[data-qx-search]");
     var closeSearch = () => {};
     if (searchEl) {
-      var sBtn = searchEl.querySelector("[data-qx-search-btn]");
       var sForm = searchEl.querySelector("[data-qx-search-form]");
       var sInput = searchEl.querySelector("[data-qx-search-input]");
       var sDrop = searchEl.querySelector("[data-qx-search-dropdown]");
       var sDropContent = searchEl.querySelector("[data-qx-search-dropdown-content]");
-      var sMq = w.matchMedia("(max-width: 768px)");
       var SH_KEY = "qx-search-history";
       var readHistory = () => {
         try {
@@ -225,28 +223,15 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
       };
       var openSearch = (open) => {
         if (open) {
-          if (!sMq.matches) searchEl.classList.add("is-expanded");
           if (sDrop) { renderSearchDropdown(); sDrop.hidden = false; }
         } else {
-          if (!sMq.matches) searchEl.classList.remove("is-expanded");
           if (sDrop) sDrop.hidden = true;
         }
       };
       closeSearch = () => openSearch(false);
-      if (sBtn) {
-        on(sBtn, "click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (searchEl.classList.contains("is-expanded")) {
-            openSearch(false);
-          } else {
-            openSearch(true);
-            if (sInput) sInput.focus();
-          }
-        });
-      }
       if (sInput) {
         on(sInput, "focus", () => { openSearch(true); });
+        on(sInput, "click", () => { openSearch(true); });
         on(sInput, "input", () => { renderSearchDropdown(); });
       }
       if (sForm) {
