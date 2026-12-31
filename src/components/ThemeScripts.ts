@@ -65,6 +65,7 @@ export const HEAD_QIXIDI_SCRIPT = compactInlineJs(`(() => {
     var isHome = p0 === "/" || p0 === "/en" || p0 === "/en/";
     if (nav && nav.type === "reload" && isHome && !location.hash) {
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      window.__qxHomeReset = true;
       window.scrollTo(0, 0);
       document.addEventListener("DOMContentLoaded", function () { window.scrollTo(0, 0); });
       window.addEventListener("load", function () { window.scrollTo(0, 0); });
@@ -601,6 +602,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
   };
   if (sentinel && feedEl) {
+    if (w.__qxHomeReset) { w.scrollTo(0, 0); w.__qxHomeReset = false; }
     var feedLoading = false;
     var appendPage = (html) => {
       var doc = new DOMParser().parseFromString(html, "text/html");
