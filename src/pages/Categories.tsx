@@ -2,7 +2,9 @@ import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { Icon, RinEmptyState, type ThemePageProps } from "@openrin/theme-sdk";
 import { CornerDownRight, Folder } from "lucide";
 import { QixidiPageHeading } from "../components/QixidiPageHeading.tsx";
+import { QixidiSidebar } from "../components/QixidiSidebar.tsx";
 import { getQixidiLabels } from "../labels.ts";
+import { readSettingBool } from "../lib/settings.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { CategoriesPageViewModel, CategoryDTO } from "../types.ts";
 
@@ -57,12 +59,16 @@ export function Categories({ model, slots, render }: ThemePageProps<CategoriesPa
   const { site, categories, flatCategories } = model;
   const labels = getQixidiLabels(site.locale);
   const totalCount = flatCategories ? flatCategories.length : countAllNodes(categories);
+  const sidebar = readSettingBool(site, "showSidebar", true) ? (
+    <QixidiSidebar site={site} totalPosts={0} />
+  ) : null;
 
   return (
     <BaseLayout
       site={site}
       render={render}
       headerActions={slots.headerActions}
+      sidebar={sidebar}
       title={labels.categoriesTitle}
       description={labels.categoriesSubtitle}
       bodyClass="qx-page-categories"

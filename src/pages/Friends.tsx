@@ -1,13 +1,17 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { RawHtml, RinEmptyState, type ThemePageProps } from "@openrin/theme-sdk";
-import { QixidiPageHeading } from "../components/QixidiPageHeading.tsx";
+import { QixidiSidebar } from "../components/QixidiSidebar.tsx";
 import { getQixidiLabels } from "../labels.ts";
+import { readSettingBool } from "../lib/settings.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { FriendsPageSlots, FriendsPageViewModel } from "../types.ts";
 
 export function Friends({ model, slots, render }: ThemePageProps<FriendsPageViewModel, FriendsPageSlots>) {
   const { site, friends } = model;
   const labels = getQixidiLabels(site.locale);
+  const sidebar = readSettingBool(site, "showSidebar", true) ? (
+    <QixidiSidebar site={site} totalPosts={0} />
+  ) : null;
   const noticeHtml = model.noticeHtml?.trim() ?? "";
   const hasNotice = noticeHtml.length > 0;
   const available = friends.filter((f) => f.healthStatus !== "unreachable");
@@ -29,22 +33,26 @@ export function Friends({ model, slots, render }: ThemePageProps<FriendsPageView
           rel="noopener noreferrer"
           title={friend.description || friend.name}
         >
-          <span class="qx-fl-avatar">
-            <img
-              src={friend.avatarUrl}
-              alt={friend.name}
-              width="40"
-              height="40"
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-            />
+          <span class="qx-fl-card-avatar">
+            {friend.avatarUrl ? (
+              <img
+                src={friend.avatarUrl}
+                alt={friend.name}
+                width="52"
+                height="52"
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+              />
+            ) : (
+              <span class="qx-fl-card-avatar-placeholder" aria-hidden="true">{(friend.name || "?").trim().charAt(0)}</span>
+            )}
           </span>
-          <span class="qx-fl-body">
-            <span class="qx-fl-name">{friend.name}</span>
-            {friend.description ? <span class="qx-fl-desc">{friend.description}</span> : null}
+          <span class="qx-fl-card-body">
+            <span class="qx-fl-card-name">{friend.name}</span>
+            {friend.description ? <span class="qx-fl-card-desc">{friend.description}</span> : null}
           </span>
-          <svg class="qx-fl-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="qx-fl-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 17 17 7M9 7h8v8" />
           </svg>
         </a>
@@ -57,42 +65,62 @@ export function Friends({ model, slots, render }: ThemePageProps<FriendsPageView
       site={site}
       render={render}
       headerActions={slots.headerActions}
+      sidebar={sidebar}
       title={labels.friendsTitle}
       description={labels.friendsSubtitle}
       bodyClass="qx-page-friends"
     >
-      <div class="qx-page">
-        <QixidiPageHeading
-          title={labels.friendsTitle}
-          count={`共 ${friends.length} 位`}
-          action={<span class="qx-head-apply">{applyNode}</span>}
-        />
+      <div class="qx-fl-page">
+        <div class="qx-fl-tabs" role="tablist" data-qx-fl-tabs="">
+          <button
+            type="button"
+            class="qx-bm-tab is-active"
+            role="tab"
+            aria-selected="true"
+            data-qx-fl-tab="list"
+          >
+            {labels.friendsTabList}
+          </button>
+          <button
+            type="button"
+            class="qx-bm-tab"
+            role="tab"
+            aria-selected="false"
+            data-qx-fl-tab="apply"
+          >
+            {labels.friendsTabApply}
+          </button>
+        </div>
 
-        {friends.length === 0 ? (
-          <RinEmptyState title={site.t("friends.empty")} />
-        ) : (
-          <>
-            {available.length > 0 ? renderCards(available) : null}
-            {away.length > 0 ? (
-              <>
-                <h2 class="qx-section-title">{labels.awayHeading}</h2>
-                {renderCards(away)}
-              </>
-            ) : null}
-          </>
-        )}
+        <div class="qx-fl-panel" data-qx-fl-panel="list">
+          {friends.length === 0 ? (
+            <RinEmptyState title={site.t("friends.empty")} />
+          ) : (
+            <>
+              {available.length > 0 ? renderCards(available) : null}
+              {away.length > 0 ? (
+                <>
+                  <h2 class="qx-section-title">{labels.awayHeading}</h2>
+                  {renderCards(away)}
+                </>
+              ) : null}
+            </>
+          )}
+        </div>
 
-        <section class="qx-friend-notice">
-          <div class="qx-friend-notice-head">
-            <h2>{site.t("friends.applyTitle")}</h2>
-            <div>{slots.friendApply ? slots.friendApply : null}</div>
-          </div>
-          {hasNotice ? (
-            <div class="qx-friend-notice-body rin-prose">
-              <RawHtml html={noticeHtml} />
+        <div class="qx-fl-panel" data-qx-fl-panel="apply" hidden>
+          <section class="qx-friend-notice">
+            <div class="qx-friend-notice-head">
+              <h2>{site.t("friends.applyTitle")}</h2>
+              <div>{applyNode}</div>
             </div>
-          ) : null}
-        </section>
+            {hasNotice ? (
+              <div class="qx-friend-notice-body rin-prose">
+                <RawHtml html={noticeHtml} />
+              </div>
+            ) : null}
+          </section>
+        </div>
 
         <section
           class="qx-friends-feed"

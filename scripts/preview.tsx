@@ -60,7 +60,7 @@ const site: any = {
   timezone: "Asia/Shanghai",
   localeLinks: [],
   navItems,
-  modules: { "ai-summary": true, search: true },
+  modules: { "ai-summary": true, search: true, comments: true, reactions: true, analytics: true },
   themeSettings: { footerSince: "2026", socialLinks: "GitHub|https://github.com/wbwm\nRSS|/rss.xml" },
   t,
 };
@@ -180,7 +180,10 @@ const detailEntry = {
 <p>慢慢发现，素材其实是攒出来的。今天觉得没什么可写，翻一翻前几天的碎记，总能找到一点线索。</p>
 <h2>降低标准</h2>
 <ul><li>写给自己看，不必端着；</li><li>先写下来，再谈修改；</li><li>短一点也没关系。</li></ul>
-<p>这样做了一段时间，博客反而更新得更勤了。重要的是保持手感，而不是每一篇都成为代表作。</p>`,
+<p>这样做了一段时间，博客反而更新得更勤了。重要的是保持手感，而不是每一篇都成为代表作。</p>
+<pre><code class="language-js">const write = (text) =&gt; {
+  console.log(text);
+};</code></pre>`,
   toc: [
     { id: "先坐下来", text: "先坐下来", depth: 2 },
     { id: "降低标准", text: "降低标准", depth: 2 },
@@ -190,7 +193,11 @@ const detailEntry = {
 write(
   "prev-entry.html",
   Entry({
-    model: { site, entry: detailEntry, stats: { entryId: 19, pv: 23, uv: 10 }, comments: [] },
+    model: { site, entry: detailEntry, stats: { entryId: 19, pv: 23, uv: 10 }, comments: [
+      { id: 101, entryId: 19, parentId: null, authorName: "阿澄", authorAvatar: null, authorWebsite: "https://example.com", isRegisteredUser: false, content: "写得真好，最近也在试着每天记一点东西。", createdAt: "2026-12-20T10:00:00.000Z" },
+      { id: 102, entryId: 19, parentId: null, authorName: "晚柚", authorAvatar: null, authorWebsite: null, isRegisteredUser: false, content: "先坐下来这句太真实了。", createdAt: "2026-12-21T09:30:00.000Z" },
+      { id: 103, entryId: 19, parentId: 102, authorName: "龙城男人", authorAvatar: null, authorWebsite: null, isRegisteredUser: true, content: "是的，开始比写好重要。", createdAt: "2026-12-21T12:00:00.000Z" },
+    ] },
     slots: {
       ...emptySlots,
       afterProse: jsx("div", { class: "rin-reactions", children: "❤️ 觉得这篇文章不错？点个表情鼓励一下吧" }),

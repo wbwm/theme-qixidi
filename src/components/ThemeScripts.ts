@@ -154,6 +154,21 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     }
   }
 
+  // Header + tab bar sticky state on scroll
+  var tabBarEl = d.querySelector(".qx-tab-bar");
+  var mqSmall = w.matchMedia("(max-width: 768px)");
+  var syncSticky = () => {
+    var sy = w.scrollY || d.documentElement.scrollTop || 0;
+    if (hdr) hdr.classList.toggle("is-sticky", sy > 4);
+    if (tabBarEl) {
+      var hh = mqSmall.matches ? 56 : 66;
+      tabBarEl.classList.toggle("is-sticky", tabBarEl.getBoundingClientRect().top <= hh + 1);
+    }
+  };
+  on(w, "scroll", syncSticky, { passive: true });
+  on(w, "resize", syncSticky);
+  syncSticky();
+
   // Sidebar live stats
   var statEls = Array.prototype.slice.call(d.querySelectorAll("[data-qx-stat]"));
   if (statEls.length) {
@@ -173,11 +188,88 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     fetch("/api/v1/friends", { headers: { Accept: "application/json" } })
       .then((res) => res.ok ? res.json() : null)
       .then((j) => { if (j && Array.isArray(j.items)) setStat("friends", j.items.length); }).catch(() => {});
+    fetch("/api/v1/entries?limit=1", { headers: { Accept: "application/json" } })
+      .then((res) => res.ok ? res.json() : null)
+      .then((j) => { if (j && typeof j.total === "number") setStat("posts", j.total); }).catch(() => {});
   }
+
+  // Feed stats (views / likes / comments) hydration for every entry row
+  var statCache = {}, statQueue = [], statActive = 0, STAT_CONCURRENCY = 4;
+  var statFetch = (url) => fetch(url, { headers: { Accept: "application/json" } })
+    .then((res) => res.ok ? res.json() : null).catch(() => null);
+  var runStatQueue = () => {
+    while (statActive < STAT_CONCURRENCY && statQueue.length) {
+      var job = statQueue.shift();
+      statActive++;
+      job().catch(() => {}).then(() => { statActive--; runStatQueue(); });
+    }
+  };
+  var setRowStat = (row, kind, val) => {
+    var el = row.querySelector("[data-qx-feed-stat='" + kind + "'] [data-qx-feed-stat-value]");
+    if (el) el.textContent = String(val);
+  };
+  var statValue = (key, loader) => {
+    if (Object.prototype.hasOwnProperty.call(statCache, key)) return Promise.resolve(statCache[key]);
+    return loader().then((v) => { statCache[key] = v; return v; });
+  };
+  var hydrateRow = (row) => {
+    if (!row || row.dataset.qxStatsLoaded === "1" || row.dataset.qxStatsQueued === "1") return;
+    var id = row.getAttribute("data-rin-entry-id");
+    if (!id) return;
+    row.dataset.qxStatsQueued = "1";
+    statQueue.push(() => Promise.all([
+      statValue(id + ":v", () => statFetch("/api/v1/analytics/stats/" + encodeURIComponent(id)).then((j) => j && typeof j.pv === "number" ? j.pv : 0)),
+      statValue(id + ":l", () => statFetch("/api/v1/reactions/" + encodeURIComponent(id)).then((j) => {
+        if (!j) return 0;
+        if (j.counts && typeof j.counts.like === "number") return j.counts.like;
+        return typeof j.total === "number" ? j.total : 0;
+      })),
+      statValue(id + ":c", () => statFetch("/api/v1/comments?entryId=" + encodeURIComponent(id)).then((j) => j && Array.isArray(j.items) ? j.items.length : 0))
+    ]).then((vals) => {
+      row.dataset.qxStatsLoaded = "1";
+      setRowStat(row, "views", vals[0]);
+      setRowStat(row, "likes", vals[1]);
+      setRowStat(row, "comments", vals[2]);
+    }));
+    runStatQueue();
+  };
+  var hydrateRows = (scope) => {
+    var root = scope || d;
+    Array.prototype.slice.call(root.querySelectorAll(".qx-feed-row[data-rin-entry-id]")).forEach(hydrateRow);
+  };
+  hydrateRows();
+
+  // Sidebar hot list fallback (pages without SSR entries)
+  Array.prototype.slice.call(d.querySelectorAll("[data-qx-hot-list]")).forEach((ol) => {
+    if (ol.children.length) return;
+    fetch("/api/v1/entries?limit=10", { headers: { Accept: "application/json" } })
+      .then((res) => res.ok ? res.json() : null)
+      .then((j) => {
+        var items = j && Array.isArray(j.items) ? j.items.slice(0, 10) : [];
+        items.forEach((e, i) => {
+          var rank = i + 1;
+          var li = d.createElement("li");
+          li.className = "qx-rank-item";
+          var num = d.createElement("span");
+          num.className = rank <= 3 ? "qx-rank-num qx-rank-top-" + rank : "qx-rank-num";
+          num.textContent = String(rank);
+          var a = d.createElement("a");
+          a.className = "qx-rank-title";
+          a.href = e.path || "/post/" + encodeURIComponent(e.slug || "");
+          a.title = e.title || "";
+          a.textContent = e.title || "";
+          li.appendChild(num);
+          li.appendChild(a);
+          ol.appendChild(li);
+        });
+      }).catch(() => {});
+  });
 
   // Home tab bar: append category pills
   var tabExtra = d.querySelector("[data-qx-tab-extra]");
   if (tabExtra) {
+    var tabBarOwner = tabExtra.closest("[data-qx-tab-bar]");
+    var activeCat = tabBarOwner ? tabBarOwner.getAttribute("data-qx-active-category") || "" : "";
     fetch("/api/v1/categories", { headers: { Accept: "application/json" } })
       .then((res) => res.ok ? res.json() : null)
       .then((j) => {
@@ -189,13 +281,72 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         frag.appendChild(sep);
         items.slice(0, 10).forEach((c) => {
           var a = d.createElement("a");
-          a.className = "qx-tab";
+          var on = activeCat !== "" && String(c.slug) === activeCat;
+          a.className = on ? "qx-tab is-active" : "qx-tab";
+          if (on) a.setAttribute("aria-current", "page");
           a.href = "/categories/" + encodeURIComponent(c.slug);
           a.textContent = c.name;
           frag.appendChild(a);
         });
         tabExtra.appendChild(frag);
       }).catch(() => {});
+  }
+
+  // Friends page: list / apply tabs
+  var flTabs = d.querySelector("[data-qx-fl-tabs]");
+  if (flTabs) {
+    var flPanels = Array.prototype.slice.call(d.querySelectorAll("[data-qx-fl-panel]"));
+    var flSwitch = (name) => {
+      Array.prototype.slice.call(flTabs.querySelectorAll("[data-qx-fl-tab]")).forEach((b) => {
+        var onTab = b.getAttribute("data-qx-fl-tab") === name;
+        b.classList.toggle("is-active", onTab);
+        b.setAttribute("aria-selected", String(onTab));
+      });
+      flPanels.forEach((p) => { p.hidden = p.getAttribute("data-qx-fl-panel") !== name; });
+    };
+    Array.prototype.slice.call(flTabs.querySelectorAll("[data-qx-fl-tab]")).forEach((b) => {
+      on(b, "click", (e) => { e.preventDefault(); flSwitch(b.getAttribute("data-qx-fl-tab") || "list"); });
+    });
+    if (w.location.hash === "#apply" || /[?&]tab=apply/.test(w.location.search)) flSwitch("apply");
+  }
+
+  // Category page: "latest / recommended" tabs reorder the feed by views
+  var catTabs = d.querySelector("[data-qx-cat-tabs]");
+  if (catTabs) {
+    var catList = d.getElementById("qx-feed");
+    if (catList) {
+      var catRows = () => Array.prototype.filter.call(catList.children, (c) => c.classList && c.classList.contains("qx-feed-row"));
+      catRows().forEach((row, i) => { row.setAttribute("data-qx-order", String(i)); });
+      var sortCat = (mode) => {
+        var rows = catRows();
+        var val = (row) => {
+          var n = row.querySelector("[data-qx-feed-stat='views'] [data-qx-feed-stat-value]");
+          return n ? (parseInt(n.textContent || "0", 10) || 0) : 0;
+        };
+        if (mode === "recommended") {
+          rows.sort((a, b) => {
+            var d2 = val(b) - val(a);
+            if (d2 !== 0) return d2;
+            return (parseInt(a.getAttribute("data-qx-order") || "0", 10) || 0) - (parseInt(b.getAttribute("data-qx-order") || "0", 10) || 0);
+          });
+        } else {
+          rows.sort((a, b) => (parseInt(a.getAttribute("data-qx-order") || "0", 10) || 0) - (parseInt(b.getAttribute("data-qx-order") || "0", 10) || 0));
+        }
+        rows.forEach((row) => catList.appendChild(row));
+      };
+      Array.prototype.slice.call(catTabs.querySelectorAll("[data-qx-cat-tab]")).forEach((btn) => {
+        on(btn, "click", (e) => {
+          e.preventDefault();
+          var mode = btn.getAttribute("data-qx-cat-tab") || "latest";
+          Array.prototype.slice.call(catTabs.querySelectorAll("[data-qx-cat-tab]")).forEach((b) => {
+            var on = b === btn;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+          sortCat(mode);
+        });
+      });
+    }
   }
 
   // Home infinite scroll
@@ -217,6 +368,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         }
         if (feedEl) feedEl.appendChild(row);
       });
+      if (feedEl) hydrateRows(feedEl);
       var next = doc.querySelector("[data-qx-feed-next]");
       return next ? next.getAttribute("data-qx-feed-next") : null;
     };
@@ -336,21 +488,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     });
   }
 
-  // Entry rail: like + jump to comments
-  var entryLike = d.querySelector("[data-qx-entry-like]");
-  if (entryLike) {
-    var eKey = entryLike.getAttribute("data-qx-entry-like") || "";
-    var eLikes = {};
-    try { eLikes = JSON.parse(localStorage.getItem("qx-likes") || "{}") || {}; } catch {}
-    if (eLikes[eKey]) entryLike.classList.add("is-liked");
-    on(entryLike, "click", (e) => {
-      e.preventDefault();
-      var next = !entryLike.classList.contains("is-liked");
-      entryLike.classList.toggle("is-liked", next);
-      if (next) eLikes[eKey] = 1; else delete eLikes[eKey];
-      try { localStorage.setItem("qx-likes", JSON.stringify(eLikes)); } catch {}
-    });
-  }
+  // Entry rail: jump to comments
   Array.prototype.slice.call(d.querySelectorAll("[data-qx-to-comments]")).forEach((btn) => {
     on(btn, "click", (e) => {
       e.preventDefault();
@@ -647,4 +785,455 @@ export const BODY_MOMENT_COMMENTS_SCRIPT = compactInlineJs(`(() => {
         }
       });
     }).catch(() => {});
+})();`);
+
+export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
+  var d = document, w = window,
+    on = (t, e, f, o) => t.addEventListener(e, f, o),
+    el = (tag, cls, text) => {
+      var n = d.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+
+  // Decorate markdown code blocks (mac dots + language + copy button)
+  Array.prototype.slice.call(d.querySelectorAll(".markdown-body pre")).forEach((pre) => {
+    if (pre.querySelector(".code-block-header")) return;
+    var code = pre.querySelector("code");
+    if (!code) return;
+    var lang = pre.getAttribute("data-language") || "";
+    if (!lang) {
+      var m = String(code.className || "").match(/language-([a-z0-9+#_-]+)/i);
+      if (m) lang = m[1];
+    }
+    var header = el("div", "code-block-header");
+    var dots = el("span", "code-block-dots");
+    dots.innerHTML = "<i></i><i></i><i></i>";
+    var right = el("span", "code-block-right");
+    if (lang) right.appendChild(el("span", "code-block-lang", lang));
+    var copy = el("button", "code-block-copy", "复制");
+    copy.type = "button";
+    copy.setAttribute("data-qx-copy-code", "");
+    copy.setAttribute("aria-label", "复制代码");
+    right.appendChild(copy);
+    header.appendChild(dots);
+    header.appendChild(right);
+    pre.insertBefore(header, pre.firstChild);
+  });
+  on(d, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    var btn = e.target.closest("[data-qx-copy-code]");
+    if (!btn) return;
+    e.preventDefault();
+    var pre = btn.closest("pre");
+    var code = pre ? pre.querySelector("code") : null;
+    if (!code) return;
+    var text = code.textContent || "";
+    var done = () => {
+      btn.classList.add("copied");
+      btn.textContent = "已复制";
+      w.setTimeout(() => { btn.classList.remove("copied"); btn.textContent = "复制"; }, 1400);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {});
+    } else {
+      var ta = d.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      d.body.appendChild(ta);
+      ta.select();
+      try { d.execCommand("copy"); done(); } catch {}
+      ta.remove();
+    }
+  });
+
+  // Entry action rail: reactions-backed like button
+  var rail = d.querySelector("[data-qx-entry-rail]");
+  var entryId = rail ? rail.getAttribute("data-entry-id") || "" : "";
+  var likeBtn = d.querySelector("[data-qx-entry-like]");
+  if (rail && entryId) {
+    var storeKey = "rin:reactions:" + entryId;
+    var readKeys = () => {
+      try {
+        var v = JSON.parse(localStorage.getItem(storeKey) || "[]");
+        return Array.isArray(v) ? v.filter((k) => typeof k === "string") : [];
+      } catch { return []; }
+    };
+    var writeKeys = (arr) => {
+      try {
+        if (arr.length) localStorage.setItem(storeKey, JSON.stringify(arr));
+        else localStorage.removeItem(storeKey);
+      } catch {}
+    };
+    var setLike = (active, count) => {
+      if (!likeBtn) return;
+      likeBtn.classList.toggle("is-active", !!active);
+      likeBtn.setAttribute("aria-pressed", String(!!active));
+      if (typeof count === "number") {
+        var c = likeBtn.querySelector("[data-qx-like-count]");
+        if (c) c.textContent = String(Math.max(0, count));
+      }
+    };
+    if (likeBtn) setLike(readKeys().indexOf("like") >= 0, null);
+    fetch("/api/v1/reactions/" + encodeURIComponent(entryId), { headers: { Accept: "application/json" } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => {
+        if (j && j.counts) setLike(readKeys().indexOf("like") >= 0, Number(j.counts.like || 0));
+      }).catch(() => {});
+    if (likeBtn) {
+      on(likeBtn, "click", (e) => {
+        e.preventDefault();
+        var keys = readKeys();
+        var active = keys.indexOf("like") >= 0;
+        var next = !active;
+        var cntEl = likeBtn.querySelector("[data-qx-like-count]");
+        var base = cntEl ? (parseInt(cntEl.textContent || "0", 10) || 0) : 0;
+        setLike(next, Math.max(0, base + (next ? 1 : -1)));
+        if (next) { if (keys.indexOf("like") < 0) keys.push("like"); }
+        else keys = keys.filter((k) => k !== "like");
+        writeKeys(keys);
+        fetch("/api/v1/reactions/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ entryId: Number(entryId), reactionKey: "like", action: next ? "add" : "remove" })
+        }).then((r) => {
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        }).then((j) => {
+          if (j && j.counts) setLike(j.active !== false, Number(j.counts.like || 0));
+          else if (j && typeof j.count === "number") setLike(j.active !== false, j.count);
+        }).catch(() => {
+          setLike(active, base);
+          var k2 = readKeys().filter((k) => k !== "like");
+          if (active) k2.push("like");
+          writeKeys(k2);
+        });
+      });
+    }
+  }
+
+  // TOC scroll spy + vertical progress bar
+  var tocList = d.querySelector("[data-qx-toc-list]");
+  if (tocList) {
+    var links = Array.prototype.slice.call(tocList.querySelectorAll("a[data-qx-toc-link]"));
+    var targets = links.map((a) => {
+      var href = a.getAttribute("href") || "";
+      var id = href.charAt(0) === "#" ? href.slice(1) : "";
+      var target = null;
+      try { target = id ? d.getElementById(decodeURIComponent(id)) : null; } catch {}
+      if (!target && id) target = d.getElementById(id);
+      return { a: a, el: target, li: a.parentElement };
+    }).filter((it) => it.el);
+    var syncToc = () => {
+      if (!targets.length) return;
+      var line = 110, current = 0;
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i].el.getBoundingClientRect().top <= line) current = i;
+        else break;
+      }
+      targets.forEach((it, idx) => { if (it.li) it.li.classList.toggle("active", idx === current); });
+      var cur = targets[current];
+      if (cur && cur.li) {
+        var bottom = cur.li.offsetTop + cur.li.offsetHeight - 4;
+        tocList.style.setProperty("--toc-progress", Math.max(0, bottom) + "px");
+      }
+    };
+    on(w, "scroll", syncToc, { passive: true });
+    on(w, "resize", syncToc);
+    syncToc();
+  }
+
+  // Comments section
+  var sec = d.querySelector("[data-qx-comments]");
+  if (!sec) return;
+  var cEntryId = Number(sec.getAttribute("data-entry-id") || "0");
+  var LAB = {
+    sent: sec.getAttribute("data-label-sent") || "评论已发表。",
+    pending: sec.getAttribute("data-label-pending") || "评论已提交，等待审核。",
+    failed: sec.getAttribute("data-label-failed") || "评论提交失败，请稍后重试。",
+    nameRequired: sec.getAttribute("data-label-name") || "请先填写昵称。",
+    reply: sec.getAttribute("data-label-reply") || "回复",
+    cancel: sec.getAttribute("data-label-cancel") || "取消回复"
+  };
+  var list = sec.querySelector("[data-qx-comment-list]");
+  var emptyEl = sec.querySelector("[data-qx-comment-empty]");
+  var input = sec.querySelector("[data-qx-comment-input]");
+  var submitBtn = sec.querySelector("[data-qx-comment-submit]");
+  var nameInput = sec.querySelector("[data-qx-comment-name]");
+  var emailInput = sec.querySelector("[data-qx-comment-email]");
+  var replyInfo = sec.querySelector("[data-qx-reply-info]");
+  var replyUser = sec.querySelector("[data-qx-reply-user]");
+  var replyContent = sec.querySelector("[data-qx-reply-content]");
+  var statusEl = sec.querySelector("[data-qx-comment-status]");
+  var picker = sec.querySelector("[data-qx-emoji-picker]");
+  var emojiBtn = sec.querySelector("[data-qx-emoji-btn]");
+  var replying = null;
+
+  on(sec, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    var cancel = e.target.closest("[data-qx-reply-cancel]");
+    if (cancel) { e.preventDefault(); clearReply(); return; }
+    var replyTrigger = e.target.closest("[data-qx-reply-to]");
+    if (replyTrigger) {
+      e.preventDefault();
+      var rootId = replyTrigger.getAttribute("data-qx-reply-to") || "";
+      var rootItem = list ? list.querySelector(".qx-tcs-item[data-comment-id='" + rootId + "']") : null;
+      var replyItem = replyTrigger.closest(".qx-tcs-reply-item");
+      var authorEl = replyItem ? replyItem.querySelector(".qx-tcs-reply-author") : rootItem ? rootItem.querySelector(".qx-tcs-author") : null;
+      var textEl = replyItem ? replyItem.querySelector(".qx-tcs-reply-text") : rootItem ? rootItem.querySelector(".qx-tcs-text") : null;
+      startReply(rootId, authorEl ? (authorEl.textContent || "") : "", textEl ? (textEl.textContent || "") : "");
+      return;
+    }
+    var em = e.target.closest("[data-qx-emoji-item]");
+    if (em) {
+      e.preventDefault();
+      insertAtCursor(input, em.getAttribute("data-emoji") || em.textContent || "");
+      if (picker) picker.hidden = true;
+      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (e.target.closest("[data-qx-emoji-btn]")) {
+      e.preventDefault();
+      if (!picker) return;
+      var open = picker.hidden;
+      picker.hidden = !open;
+      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    if (picker && !picker.hidden && !e.target.closest("[data-qx-emoji-picker]") && !e.target.closest("[data-qx-emoji-btn]")) {
+      picker.hidden = true;
+      if (emojiBtn) emojiBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  var safeUrl = (u) => {
+    var t = String(u || "").trim();
+    if (!t) return "";
+    if (t.charAt(0) === "/" && t.charAt(1) !== "/") return t;
+    if (t.indexOf("http://") === 0 || t.indexOf("https://") === 0) {
+      try {
+        var p = new URL(t);
+        return p.protocol === "http:" || p.protocol === "https:" ? p.href : "";
+      } catch { return ""; }
+    }
+    return "";
+  };
+  var relTime = (iso) => {
+    var t = new Date(iso).getTime();
+    if (!isFinite(t)) return "";
+    var diff = Date.now() - t;
+    if (diff < 0) diff = 0;
+    var min = Math.floor(diff / 60000);
+    if (min < 1) return "刚刚";
+    if (min < 60) return min + "分钟前";
+    var hr = Math.floor(min / 60);
+    if (hr < 24) return hr + "小时前";
+    var day = Math.floor(hr / 24);
+    if (day < 30) return day + "天前";
+    var dt = new Date(t), pad = (n) => (n < 10 ? "0" : "") + n;
+    return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate());
+  };
+  var avatarNode = (name, avatar, cls) => {
+    var src = safeUrl(avatar);
+    if (src) {
+      var img = el("img", cls);
+      img.src = src;
+      img.alt = name || "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      on(img, "error", () => { img.replaceWith(avatarNode("", "", cls)); });
+      return img;
+    }
+    return el("span", cls + " qx-tcs-avatar-fallback", (String(name || "?").trim().charAt(0) || "?").toUpperCase());
+  };
+  var replyIcon = () => {
+    var s = d.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("class", "qx-tcs-btn-icon");
+    s.innerHTML = "<path d='M9 17 4 12l5-5'/><path d='M20 18v-2a4 4 0 0 0-4-4H4'/>";
+    return s;
+  };
+  var startReply = (id, name, content) => {
+    replying = { id: id, name: name };
+    if (replyInfo) {
+      replyInfo.hidden = false;
+      if (replyUser) replyUser.textContent = name;
+      if (replyContent) {
+        var t = String(content || "").replace(/\\s+/g, " ").trim();
+        replyContent.textContent = t.length > 36 ? t.slice(0, 36) + "…" : t;
+      }
+    }
+    if (input) input.focus();
+  };
+  var clearReply = () => {
+    replying = null;
+    if (replyInfo) replyInfo.hidden = true;
+    if (replyUser) replyUser.textContent = "";
+    if (replyContent) replyContent.textContent = "";
+  };
+  var insertAtCursor = (ta, text) => {
+    if (!ta) return;
+    var start = typeof ta.selectionStart === "number" ? ta.selectionStart : ta.value.length;
+    var end = typeof ta.selectionEnd === "number" ? ta.selectionEnd : ta.value.length;
+    ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+    var pos = start + text.length;
+    try { ta.setSelectionRange(pos, pos); } catch {}
+    ta.focus();
+    updateSubmit();
+  };
+  var refreshCount = () => {
+    if (!list) return;
+    var n = list.querySelectorAll("[data-comment-id]").length;
+    Array.prototype.slice.call(d.querySelectorAll("[data-qx-comment-count]")).forEach((node) => {
+      node.textContent = String(n);
+    });
+    if (emptyEl) emptyEl.hidden = n > 0;
+  };
+  var updateSubmit = () => {
+    if (submitBtn) submitBtn.disabled = !(input && input.value.trim());
+  };
+
+  var makeReply = (c, rootId) => {
+    var it = el("div", "qx-tcs-reply-item");
+    it.setAttribute("data-comment-id", String(c.id || ""));
+    it.appendChild(avatarNode(c.authorName, c.authorAvatar, "qx-tcs-reply-avatar"));
+    var rc = el("div", "qx-tcs-reply-content");
+    var hd = el("div", "qx-tcs-reply-header");
+    hd.appendChild(el("span", "qx-tcs-reply-author", c.authorName || "访客"));
+    var tm = el("time", "qx-tcs-reply-time", relTime(c.createdAt));
+    tm.dateTime = c.createdAt || "";
+    hd.appendChild(tm);
+    rc.appendChild(hd);
+    rc.appendChild(el("p", "qx-tcs-reply-text", c.content || ""));
+    var rb = el("button", "qx-tcs-reply-action-btn");
+    rb.type = "button";
+    rb.appendChild(replyIcon());
+    rb.appendChild(d.createTextNode(LAB.reply));
+    on(rb, "click", () => startReply(rootId, c.authorName || "", c.content || ""));
+    rc.appendChild(rb);
+    it.appendChild(rc);
+    return it;
+  };
+  var makeComment = (c) => {
+    var item = el("div", "qx-tcs-item");
+    item.setAttribute("data-comment-id", String(c.id || ""));
+    item.appendChild(avatarNode(c.authorName, c.authorAvatar, "qx-tcs-avatar"));
+    var wrap = el("div", "qx-tcs-content-wrapper");
+    var meta = el("div", "qx-tcs-meta");
+    var author = el("span", "qx-tcs-author");
+    var site = safeUrl(c.authorWebsite);
+    if (site) {
+      var link = el("a", null, c.authorName || "访客");
+      link.href = site;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      author.appendChild(link);
+    } else {
+      author.textContent = c.authorName || "访客";
+    }
+    meta.appendChild(author);
+    var time = el("time", "qx-tcs-time", relTime(c.createdAt));
+    time.dateTime = c.createdAt || "";
+    meta.appendChild(time);
+    wrap.appendChild(meta);
+    wrap.appendChild(el("p", "qx-tcs-text", c.content || ""));
+    var replies = el("div", "qx-tcs-reply-list");
+    replies.hidden = true;
+    wrap.appendChild(replies);
+    var rb = el("button", "qx-tcs-reply-btn");
+    rb.type = "button";
+    rb.appendChild(replyIcon());
+    rb.appendChild(d.createTextNode(LAB.reply));
+    on(rb, "click", () => startReply(c.id, c.authorName || "", c.content || ""));
+    wrap.appendChild(rb);
+    item.appendChild(wrap);
+    item._replyList = replies;
+    item._rootId = c.id;
+    return item;
+  };
+  var addComment = (c) => {
+    if (!list) return;
+    if (c.parentId) {
+      var rootId = c.parentId;
+      var item = list.querySelector(".qx-tcs-item[data-comment-id='" + String(rootId) + "']");
+      if (!item) {
+        var parentNode = list.querySelector("[data-comment-id='" + String(rootId) + "']");
+        item = parentNode ? parentNode.closest(".qx-tcs-item") : null;
+        if (item) rootId = item.getAttribute("data-comment-id") || rootId;
+      }
+      if (item && item._replyList) {
+        item._replyList.hidden = false;
+        item._replyList.appendChild(makeReply(c, rootId));
+      } else {
+        list.appendChild(makeComment(c));
+      }
+    } else {
+      list.appendChild(makeComment(c));
+    }
+    refreshCount();
+  };
+
+  var submit = () => {
+    if (!input) return;
+    var content = input.value.trim();
+    if (!content) { input.focus(); return; }
+    var guestName = nameInput ? nameInput.value.trim() : "";
+    if (nameInput) nameInput.classList.remove("is-invalid");
+    if (statusEl) statusEl.textContent = "";
+    if (submitBtn) submitBtn.disabled = true;
+    var payload = { entryId: cEntryId, content: content };
+    if (replying) payload.parentId = replying.id;
+    if (guestName) payload.guestName = guestName;
+    if (emailInput && emailInput.value.trim()) payload.guestEmail = emailInput.value.trim();
+    try { if (guestName) localStorage.setItem("qx-guest", JSON.stringify({ name: guestName })); } catch {}
+    fetch("/api/v1/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload)
+    }).then((r) => r.json().then((j) => ({ ok: r.ok, status: r.status, data: j })))
+      .then((out) => {
+        if (!out.ok) {
+          var raw = JSON.stringify(out.data || {});
+          if (raw.indexOf("guestNameRequired") >= 0 || /guestName|昵称/.test(raw)) {
+            if (statusEl) statusEl.textContent = LAB.nameRequired;
+            if (nameInput) { nameInput.classList.add("is-invalid"); nameInput.focus(); }
+            return;
+          }
+          var msg = out.data && out.data.error ? (out.data.error.message || out.data.error.code || "") : (out.data && out.data.message) || "";
+          throw new Error(msg || ("HTTP " + out.status));
+        }
+        var c = out.data && out.data.comment;
+        if (!c) throw new Error("invalid response");
+        if (c.status && c.status !== "approved") {
+          if (statusEl) statusEl.textContent = LAB.pending;
+          input.value = "";
+          clearReply();
+          return;
+        }
+        addComment(c);
+        input.value = "";
+        clearReply();
+        if (statusEl) {
+          statusEl.textContent = LAB.sent;
+          w.setTimeout(() => { if (statusEl.textContent === LAB.sent) statusEl.textContent = ""; }, 2600);
+        }
+      })
+      .catch((err) => {
+        if (statusEl) statusEl.textContent = LAB.failed + (err && err.message ? "（" + err.message + "）" : "");
+      })
+      .then(() => { updateSubmit(); });
+  };
+
+  if (submitBtn) on(submitBtn, "click", (e) => { e.preventDefault(); submit(); });
+  if (input) {
+    on(input, "input", updateSubmit);
+    on(input, "keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); }
+    });
+  }
+  if (nameInput) on(nameInput, "input", () => nameInput.classList.remove("is-invalid"));
+  updateSubmit();
 })();`);

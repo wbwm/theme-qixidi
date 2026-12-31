@@ -3,16 +3,15 @@ import { buildPaginationHref, type ThemePageProps } from "@openrin/theme-sdk";
 import { QixidiPagination } from "../components/QixidiPagination.tsx";
 import { QixidiPostList } from "../components/QixidiPostList.tsx";
 import { QixidiSidebar } from "../components/QixidiSidebar.tsx";
+import { QixidiTabBar } from "../components/QixidiTabBar.tsx";
 import { getQixidiLabels } from "../labels.ts";
 import { readSettingBool, readSettingString } from "../lib/settings.ts";
-import { getUiText } from "../lib/text.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { HomePageViewModel } from "../types.ts";
 
 export function Home({ model, slots, render }: ThemePageProps<HomePageViewModel>) {
   const { site, entries, total, page, pageSize } = model;
   const labels = getQixidiLabels(site.locale);
-  const ui = getUiText(site.locale);
   const showSidebar = readSettingBool(site, "showSidebar", true);
   const mode = readSettingString(site, "homeMode", "auto");
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
@@ -44,21 +43,7 @@ export function Home({ model, slots, render }: ThemePageProps<HomePageViewModel>
         </div>
       ) : null}
 
-      <nav class="qx-tab-bar" aria-label="内容导航">
-        <div class="qx-tab-group">
-          <a class="qx-tab is-active" href={buildLocalizedPath("/", site.locale, site.defaultLocale)} aria-current="page">
-            {ui.latest}
-          </a>
-          <a class="qx-tab" href={buildLocalizedPath("/moments", site.locale, site.defaultLocale)}>
-            {ui.moments}
-          </a>
-          <a class="qx-tab" href={buildLocalizedPath("/archive", site.locale, site.defaultLocale)}>
-            {labels.archiveTitle}
-          </a>
-        </div>
-        <span class="qx-tab-divider" aria-hidden="true" />
-        <div class="qx-tab-group qx-tab-extra" data-qx-tab-extra="" />
-      </nav>
+      <QixidiTabBar site={site} />
 
       <div class="qx-home-page">
         <QixidiPostList

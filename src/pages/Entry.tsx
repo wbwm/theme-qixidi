@@ -2,10 +2,11 @@ import { LOCALE_LABELS } from "@openrin/contracts/lite";
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { Icon, RawHtml, type ThemePageProps } from "@openrin/theme-sdk";
 import { Folder, Lock } from "lucide";
+import { QixidiArticleSidebar } from "../components/QixidiArticleSidebar.tsx";
+import { QixidiComments } from "../components/QixidiComments.tsx";
 import { QixidiEntryLockCard } from "../components/QixidiEntryLockCard.tsx";
 import { getQixidiLabels } from "../labels.ts";
 import { formatDateInTz, resolveSiteTimeZone } from "../lib/format-time.ts";
-import { readSettingString } from "../lib/settings.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { EntryPageSlots, EntryPageViewModel } from "../types.ts";
 
@@ -15,12 +16,12 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
   const isProtected = Boolean(entry.isProtected);
   const tz = resolveSiteTimeZone(site);
   const publishedDate = formatDateInTz(entry.publishedAt ?? entry.updatedAt, tz);
-  const updatedDate = formatDateInTz(entry.updatedAt, tz);
   const authorName = entry.author?.displayName || entry.author?.username || site.siteName;
   const authorAvatar = entry.author?.avatarUrl?.trim() || site.siteAvatar?.trim() || "";
-  const siteBio = readSettingString(site, "siteSlogan") || site.siteDescription?.trim() || "";
-  const archiveHref = buildLocalizedPath("/archive", site.locale, site.defaultLocale);
-  const minTocDepth = entry.toc.reduce((min, item) => Math.min(min, item.depth), Number.POSITIVE_INFINITY);
+  const pv = typeof model.stats?.pv === "number" ? model.stats.pv : 0;
+  const comments = model.comments ?? [];
+  const commentCount = comments.length;
+  const showComments = Boolean(site.modules["comments"]) && !isProtected;
   const hasAfterProse =
     slots.afterProse != null &&
     slots.afterProse !== false &&
@@ -32,6 +33,7 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
       site={site}
       render={render}
       headerActions={slots.headerActions}
+      sidebar={<QixidiArticleSidebar site={site} entry={entry} />}
       title={entry.title}
       description={entry.summary}
       ogImage={entry.coverImage ?? undefined}
@@ -39,30 +41,56 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
       hasMath={entry.features.hasMath}
       bodyClass="qx-page-entry"
     >
-      <div class="qx-article-page">
+      <div class="qx-article-detail">
         <div class="qx-article-container">
-          <aside class="qx-article-rail" aria-label="文章操作">
-            <button type="button" class="qx-rail-btn" data-qx-entry-like={String(entry.id)} title="点赞" aria-label="点赞">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M19.5 13.6 12 21l-7.5-7.4A5 5 0 1 1 12 7a5 5 0 1 1 7.5 6.6Z" />
+          <aside
+            class="qx-article-actions"
+            data-qx-entry-rail=""
+            data-entry-id={String(entry.id)}
+            aria-label="文章操作"
+          >
+            <button
+              type="button"
+              class="qx-action-btn"
+              data-qx-entry-like={String(entry.id)}
+              aria-pressed="false"
+              aria-label="点赞"
+              title="点赞"
+            >
+              <svg class="qx-action-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
               </svg>
+              <span class="qx-action-count" data-qx-like-count="">0</span>
             </button>
-            <button type="button" class="qx-rail-btn" data-qx-to-comments="" title="评论" aria-label="评论">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            <button
+              type="button"
+              class="qx-action-btn"
+              data-qx-to-comments=""
+              aria-label="评论"
+              title="评论"
+            >
+              <svg class="qx-action-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
               </svg>
+              <span class="qx-action-count" data-qx-comment-count="">{commentCount}</span>
             </button>
-            <button type="button" class="qx-rail-btn" data-qx-share="" title="分享" aria-label="分享">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button
+              type="button"
+              class="qx-action-btn"
+              data-qx-share=""
+              aria-label="分享"
+              title="分享"
+            >
+              <svg class="qx-action-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
                 <circle cx="6" cy="12" r="3" />
-                <circle cx="18" cy="6" r="3" />
-                <circle cx="18" cy="18" r="3" />
-                <path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98" />
               </svg>
             </button>
           </aside>
 
-          <main class="qx-article-main">
+          <div class="qx-article-main-content">
             {entry.isFallbackLocale ? (
               <div class="qx-callout">
                 <p>
@@ -80,7 +108,7 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
               <div class="qx-meta-left">
                 <span class="qx-author-link">
                   {authorAvatar ? (
-                    <img class="qx-author-avatar" src={authorAvatar} alt={authorName} width="26" height="26" loading="lazy" />
+                    <img class="qx-author-avatar" src={authorAvatar} alt={authorName} width="28" height="28" loading="lazy" />
                   ) : (
                     <span class="qx-author-avatar qx-author-avatar--fallback" aria-hidden="true">{authorName.slice(0, 1)}</span>
                   )}
@@ -95,7 +123,7 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
                       class="qx-category-link"
                       href={buildLocalizedPath(`/categories/${entry.category.slug}`, site.locale, site.defaultLocale)}
                     >
-                      <Icon icon={Folder} size={13} />
+                      <Icon icon={Folder} size={14} />
                       <span>{entry.category.name}</span>
                     </a>
                   </>
@@ -108,8 +136,14 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
                 ) : null}
               </div>
               <div class="qx-meta-right">
-                <span class="qx-meta-stat">{site.t("entry.readingTime", { minutes: entry.readingTimeMinutes })}</span>
-                {slots.entryMeta}
+                <span class="qx-article-meta-item" title="阅读">
+                  <svg class="qx-meta-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <span class="qx-views-count" data-qx-entry-views="">{pv}</span>
+                </span>
+                <span class="qx-entry-beacon">{slots.entryMeta}</span>
                 <span
                   class="qx-entry-admin-actions"
                   data-rin-entry-admin-actions=""
@@ -121,16 +155,16 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
             </div>
 
             {!isProtected && entry.aiSummary && site.modules["ai-summary"] ? (
-              <details class="qx-abstract" open>
-                <summary class="qx-abstract-head">
+              <details class="qx-abstract-panel" open>
+                <summary class="qx-abstract-header">
                   <span class="qx-abstract-title">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" />
-                      <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" />
+                    <svg class="qx-abstract-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                     </svg>
                     <span>{site.t("entry.aiSummaryTitle")}</span>
                   </span>
-                  <svg class="qx-abstract-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg class="qx-abstract-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
@@ -164,13 +198,6 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
 
             {entry.tags.length > 0 ? (
               <div class="qx-article-tags">
-                <div class="qx-tags-label">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.6 13.4 12 22l-9-9V4h9l8.6 8.6a1 1 0 0 1 0 1.4Z" />
-                    <circle cx="7.5" cy="8.5" r="1.3" />
-                  </svg>
-                  <span>相关标签</span>
-                </div>
                 <div class="qx-tags-list">
                   {entry.tags.map((tag) => (
                     <a
@@ -183,71 +210,15 @@ export function Entry({ model, slots, render }: ThemePageProps<EntryPageViewMode
                 </div>
               </div>
             ) : null}
-          </main>
-
-          <aside class="qx-article-side" aria-label="作者信息">
-            <div class="qx-author-card">
-              {site.siteAvatar ? (
-                <img class="qx-author-card-avatar" src={site.siteAvatar} alt={site.siteName} width="64" height="64" loading="lazy" />
-              ) : (
-                <span class="qx-author-card-avatar qx-author-card-avatar--fallback" aria-hidden="true">{site.siteName.slice(0, 1)}</span>
-              )}
-              <div class="qx-author-card-name">{site.siteName}</div>
-              <p class="qx-author-card-bio">{siteBio}</p>
-              <dl class="qx-author-card-stats">
-                <div>
-                  <dt>更新</dt>
-                  <dd>{updatedDate}</dd>
-                </div>
-                <div>
-                  <dt>阅读</dt>
-                  <dd>{entry.readingTimeMinutes} 分钟</dd>
-                </div>
-              </dl>
-              <a class="qx-author-card-btn" href={archiveHref}>查看全部文章</a>
-            </div>
-
-            {entry.toc.length > 0 ? (
-              <details class="qx-toc-card" open>
-                <summary class="qx-toc-head">
-                  <span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-                    </svg>
-                    <span>{labels.tocLabel}</span>
-                  </span>
-                  <svg class="qx-toc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </summary>
-                <nav class="qx-toc-nav" aria-label={labels.tocLabel}>
-                  <ul class="qx-toc-list">
-                    {entry.toc.map((item) => (
-                      <li style={`padding-left:${Math.min(Math.max(0, item.depth - minTocDepth), 3) * 12}px;`}>
-                        <a href={`#${item.id}`}>{item.text}</a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              </details>
-            ) : null}
-
-            {entry.tags.length > 0 ? (
-              <div class="qx-side-tags">
-                {entry.tags.map((tag) => (
-                  <a href={buildLocalizedPath(`/tags/${tag.slug}`, site.locale, site.defaultLocale)}># {tag.name}</a>
-                ))}
-              </div>
-            ) : null}
-          </aside>
+          </div>
         </div>
 
-        {slots.afterContent ? (
-          <div class="qx-entry-below" id="qx-comments">
-            {slots.afterContent}
-          </div>
+        {showComments ? (
+          <QixidiComments site={site} entryId={entry.id} comments={comments} tz={tz} />
         ) : null}
       </div>
+
+      {slots.afterContent ? <div class="qx-host-after-content">{slots.afterContent}</div> : null}
     </BaseLayout>
   );
 }

@@ -56,10 +56,15 @@ function grab(name) {
     if (src[j] === "`") break;
     j++;
   }
-  return compactInlineJs(src.slice(start, j));
+  const raw = src.slice(start, j);
+  // Emulate JS template-literal escape evaluation so validation matches runtime output
+  const unescaped = raw.replace(/\\([\s\S])/g, (_, c) =>
+    c === "n" ? "\n" : c === "r" ? "\r" : c === "t" ? "\t" : c === "b" ? "\b" : c === "f" ? "\f" : c === "v" ? "\v" : c === "0" ? "\0" : c,
+  );
+  return compactInlineJs(unescaped);
 }
 
-for (const name of ["HEAD_QIXIDI_SCRIPT", "BODY_ENHANCE_SCRIPT", "BODY_MOMENT_COMMENTS_SCRIPT"]) {
+for (const name of ["HEAD_QIXIDI_SCRIPT", "BODY_ENHANCE_SCRIPT", "BODY_ENTRY_SCRIPT", "BODY_MOMENT_COMMENTS_SCRIPT"]) {
   const code = grab(name);
   try {
     new Function(code);

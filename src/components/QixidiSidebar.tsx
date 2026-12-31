@@ -6,7 +6,7 @@ import { readSettingBool, readSettingString, getRunningDays, getFooterSince, get
 interface Props {
   site: ThemeSiteViewModel;
   totalPosts: number;
-  entries: readonly EntrySummaryDTO[];
+  entries?: readonly EntrySummaryDTO[];
 }
 
 function withLocale(site: ThemeSiteViewModel, path: string): string {
@@ -21,13 +21,13 @@ export function QixidiSidebar({ site, totalPosts, entries }: Props) {
   const slogan = readSettingString(site, "siteSlogan") || site.siteDescription?.trim() || "";
   const socials = getSocialLinks(site);
   const year = new Date().getFullYear();
-  const hot = entries.slice(0, 10);
+  const hot = (entries ?? []).slice(0, 10);
   const stats: Array<{ key: string; label: string; value: string; href?: string; accent: string; link?: boolean }> = [
-    { key: "posts", label: "文章", value: String(totalPosts), href: withLocale(site, "/archive"), accent: "#3b82f6", link: true },
-    { key: "moments", label: "小记", value: "...", href: withLocale(site, "/moments"), accent: "#f59e0b", link: true },
-    { key: "tags", label: "标签", value: "...", href: withLocale(site, "/tags"), accent: "#ec4899", link: true },
-    { key: "categories", label: "分类", value: "...", href: withLocale(site, "/categories"), accent: "#8b5cf6", link: true },
-    { key: "friends", label: "友链", value: "...", href: withLocale(site, "/friends"), accent: "#10b981", link: true },
+    { key: "posts", label: "文章", value: totalPosts > 0 ? String(totalPosts) : "—", href: withLocale(site, "/archive"), accent: "#3b82f6", link: true },
+    { key: "moments", label: "小记", value: "—", href: withLocale(site, "/moments"), accent: "#f59e0b", link: true },
+    { key: "tags", label: "标签", value: "—", href: withLocale(site, "/tags"), accent: "#ec4899", link: true },
+    { key: "categories", label: "分类", value: "—", href: withLocale(site, "/categories"), accent: "#8b5cf6", link: true },
+    { key: "friends", label: "友链", value: "—", href: withLocale(site, "/friends"), accent: "#10b981", link: true },
   ];
 
   return (
@@ -64,7 +64,7 @@ export function QixidiSidebar({ site, totalPosts, entries }: Props) {
           </div>
         </section>
 
-        {showHot && hot.length > 0 ? (
+        {showHot ? (
           <section class="qx-side-card" style="--delay:2;">
             <div class="qx-side-head">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -73,7 +73,7 @@ export function QixidiSidebar({ site, totalPosts, entries }: Props) {
               </svg>
               <span>热门文章</span>
             </div>
-            <ol class="qx-rank-list">
+            <ol class="qx-rank-list" data-qx-hot-list="">
               {hot.map((entry, idx) => {
                 const href = withLocale(site, entry.path ?? `/post/${entry.slug}`);
                 const rank = idx + 1;

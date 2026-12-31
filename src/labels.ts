@@ -79,6 +79,34 @@ export interface QixidiLabels {
   notFoundTitle: string;
   backHome: string;
   galleryOnlyImages: string;
+  categoryPostsTitle: string;
+  latestTab: string;
+  recommendedTab: string;
+  authorRoleBadge: string;
+  followLabel: string;
+  cover: string;
+  commentsTitle: string;
+  commentPlaceholder: string;
+  commentSubmit: string;
+  commentHint: string;
+  commentNamePlaceholder: string;
+  commentEmpty: string;
+  commentReply: string;
+  commentReplyingLabel: string;
+  commentCancelReply: string;
+  commentSent: string;
+  commentPending: string;
+  commentFailed: string;
+  commentNameRequired: string;
+  commentEmoji: string;
+  statPosts: string;
+  statMoments: string;
+  statTags: string;
+  statCategories: string;
+  statFriends: string;
+  statUsers: string;
+  friendsTabList: string;
+  friendsTabApply: string;
 }
 
 const LABELS: Record<SupportedLocale, QixidiLabels> = {
@@ -161,6 +189,34 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     notFoundTitle: "这里什么也没有",
     backHome: "回到首页",
     galleryOnlyImages: "只看有图",
+    categoryPostsTitle: "分类文章",
+    latestTab: "最新",
+    recommendedTab: "推荐",
+    authorRoleBadge: "站长",
+    followLabel: "关注",
+    cover: "封面",
+    commentsTitle: "评论",
+    commentPlaceholder: "写下你的评论...",
+    commentSubmit: "发表评论",
+    commentHint: "Ctrl + Enter 发送",
+    commentNamePlaceholder: "昵称（未登录时必填）",
+    commentEmpty: "暂无评论，快来抢沙发吧~",
+    commentReply: "回复",
+    commentReplyingLabel: "回复",
+    commentCancelReply: "取消回复",
+    commentSent: "评论已发表。",
+    commentPending: "评论已提交，等待审核。",
+    commentFailed: "评论提交失败，请稍后重试。",
+    commentNameRequired: "请先填写昵称。",
+    commentEmoji: "选择表情",
+    statPosts: "文章",
+    statMoments: "小记",
+    statTags: "标签",
+    statCategories: "分类",
+    statFriends: "友链",
+    statUsers: "访客",
+    friendsTabList: "友链列表",
+    friendsTabApply: "友链申请",
   },
   "zh-TW": {
     skipToContent: "跳至正文",
@@ -241,6 +297,34 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     notFoundTitle: "這裡什麼也沒有",
     backHome: "回到首頁",
     galleryOnlyImages: "只看有圖",
+    categoryPostsTitle: "分類文章",
+    latestTab: "最新",
+    recommendedTab: "推薦",
+    authorRoleBadge: "站長",
+    followLabel: "關注",
+    cover: "封面",
+    commentsTitle: "評論",
+    commentPlaceholder: "寫下你的評論...",
+    commentSubmit: "發表評論",
+    commentHint: "Ctrl + Enter 傳送",
+    commentNamePlaceholder: "暱稱（未登入時必填）",
+    commentEmpty: "暫無評論，快來搶沙發吧~",
+    commentReply: "回覆",
+    commentReplyingLabel: "回覆",
+    commentCancelReply: "取消回覆",
+    commentSent: "評論已發表。",
+    commentPending: "評論已提交，等待審核。",
+    commentFailed: "評論提交失敗，請稍後重試。",
+    commentNameRequired: "請先填寫暱稱。",
+    commentEmoji: "選擇表情",
+    statPosts: "文章",
+    statMoments: "小記",
+    statTags: "標籤",
+    statCategories: "分類",
+    statFriends: "友鏈",
+    statUsers: "訪客",
+    friendsTabList: "友鏈列表",
+    friendsTabApply: "友鏈申請",
   },
   en: {
     skipToContent: "Skip to content",
@@ -321,6 +405,34 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     notFoundTitle: "Nothing here",
     backHome: "Back home",
     galleryOnlyImages: "With images only",
+    categoryPostsTitle: "Category posts",
+    latestTab: "Latest",
+    recommendedTab: "Recommended",
+    authorRoleBadge: "Owner",
+    followLabel: "Follow",
+    cover: "Cover",
+    commentsTitle: "Comments",
+    commentPlaceholder: "Write a comment...",
+    commentSubmit: "Post comment",
+    commentHint: "Ctrl + Enter to send",
+    commentNamePlaceholder: "Nickname (required when signed out)",
+    commentEmpty: "No comments yet. Be the first to say something~",
+    commentReply: "Reply",
+    commentReplyingLabel: "Replying to",
+    commentCancelReply: "Cancel reply",
+    commentSent: "Comment posted.",
+    commentPending: "Comment submitted, awaiting moderation.",
+    commentFailed: "Failed to post comment. Please try again.",
+    commentNameRequired: "Please enter a nickname first.",
+    commentEmoji: "Pick an emoji",
+    statPosts: "Posts",
+    statMoments: "Notes",
+    statTags: "Tags",
+    statCategories: "Categories",
+    statFriends: "Friends",
+    statUsers: "Visitors",
+    friendsTabList: "Friend links",
+    friendsTabApply: "Apply",
   },
   ja: {
     skipToContent: "本文へスキップ",
@@ -401,6 +513,34 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     notFoundTitle: "何も見つかりませんでした",
     backHome: "ホームへ戻る",
     galleryOnlyImages: "画像のみ",
+    categoryPostsTitle: "カテゴリーの記事",
+    latestTab: "最新",
+    recommendedTab: "おすすめ",
+    authorRoleBadge: "管理人",
+    followLabel: "フォロー",
+    cover: "カバー",
+    commentsTitle: "コメント",
+    commentPlaceholder: "コメントを書く...",
+    commentSubmit: "コメントする",
+    commentHint: "Ctrl + Enter で送信",
+    commentNamePlaceholder: "ニックネーム（未ログイン時は必須）",
+    commentEmpty: "まだコメントはありません。最初の一言をどうぞ~",
+    commentReply: "返信",
+    commentReplyingLabel: "返信先",
+    commentCancelReply: "返信をキャンセル",
+    commentSent: "コメントを投稿しました。",
+    commentPending: "コメントを送信しました。承認待ちです。",
+    commentFailed: "コメントの送信に失敗しました。",
+    commentNameRequired: "先にニックネームを入力してください。",
+    commentEmoji: "絵文字を選ぶ",
+    statPosts: "記事",
+    statMoments: "つぶやき",
+    statTags: "タグ",
+    statCategories: "カテゴリー",
+    statFriends: "友達",
+    statUsers: "訪問者",
+    friendsTabList: "リンク一覧",
+    friendsTabApply: "リンク申請",
   },
 };
 

@@ -81,22 +81,26 @@ export function QixidiPostList({
                     <span>{category.name}</span>
                   </a>
                 ) : null}
-                {entry.tags.length > 0 ? (
-                  <span class="qx-feed-tags">
-                    {entry.tags.slice(0, 2).map((tag) => (
-                      <a href={buildLocalizedPath(`/tags/${tag.slug}`, site.locale, site.defaultLocale)} class="qx-feed-tag">
-                        #{tag.name}
-                      </a>
-                    ))}
-                  </span>
-                ) : null}
                 <div class="qx-feed-stats">
-                  <span class="qx-feed-stat" title="阅读时长">
+                  <span class="qx-feed-stat" title="阅读" data-qx-feed-stat="views">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M12 7v5l3 2" />
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
                     </svg>
-                    <span>约 {entry.readingTimeMinutes} 分钟</span>
+                    <span data-qx-feed-stat-value="">0</span>
+                  </span>
+                  <span class="qx-feed-stat" title="点赞" data-qx-feed-stat="likes">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 10v12" />
+                      <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+                    </svg>
+                    <span data-qx-feed-stat-value="">0</span>
+                  </span>
+                  <span class="qx-feed-stat" title="评论" data-qx-feed-stat="comments">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+                    </svg>
+                    <span data-qx-feed-stat-value="">0</span>
                   </span>
                 </div>
               </div>
