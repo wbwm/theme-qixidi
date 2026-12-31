@@ -1,6 +1,7 @@
 import { defineTheme } from "@openrin/theme-sdk";
 import { BaseLayout } from "./layouts/BaseLayout.tsx";
 import { themeQixidiMeta } from "./meta.ts";
+import { Album } from "./pages/Album.tsx";
 import { Archive } from "./pages/Archive.tsx";
 import { Categories } from "./pages/Categories.tsx";
 import { CategoryDetail } from "./pages/CategoryDetail.tsx";
@@ -31,6 +32,7 @@ export const themeQixidi = defineTheme({
     Moments,
     Friends,
     Search,
+    Album,
     NotFound,
   },
 });

@@ -183,6 +183,25 @@ export interface FriendsPageViewModel {
   noticeHtml?: string;
 }
 
+export interface AlbumPhotoDTO {
+  id: string;
+  kind: "moment" | "entry";
+  url: string;
+  original?: string;
+  date: string;
+  href?: string;
+  title?: string;
+  excerpt?: string;
+  authorName?: string;
+  authorAvatar?: string;
+  noteId?: number;
+}
+
+export interface AlbumPageViewModel {
+  site: ThemeSiteViewModel;
+  photos: AlbumPhotoDTO[];
+}
+
 export interface SearchPageViewModel {
   site: ThemeSiteViewModel;
   initialQuery: string;

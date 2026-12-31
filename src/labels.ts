@@ -107,6 +107,36 @@ export interface QixidiLabels {
   statUsers: string;
   friendsTabList: string;
   friendsTabApply: string;
+  albumTitle: string;
+  albumAll: string;
+  albumViewNote: string;
+  albumViewPost: string;
+  albumNoteDetail: string;
+  albumEmpty: string;
+  albumLoading: string;
+  albumLightboxHint: string;
+  albumClose: string;
+  albumZoomIn: string;
+  albumZoomOut: string;
+  albumYearSuffix: string;
+  albumMonthSuffix: string;
+  searchArticles: string;
+  searchNotes: string;
+  searchTags: string;
+  searchUsers: string;
+  searchPrompt: string;
+  searchNoResults: string;
+  searchNoArticle: string;
+  searchNoNote: string;
+  searchNoTag: string;
+  searchNoUser: string;
+  searchHistory: string;
+  searchHistoryEmpty: string;
+  searchHistoryClear: string;
+  searchLoading: string;
+  feedLoading: string;
+  feedEnd: string;
+  feedError: string;
 }
 
 const LABELS: Record<SupportedLocale, QixidiLabels> = {
@@ -217,6 +247,36 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     statUsers: "访客",
     friendsTabList: "友链列表",
     friendsTabApply: "友链申请",
+    albumTitle: "相册",
+    albumAll: "全部",
+    albumViewNote: "查看小记",
+    albumViewPost: "查看文章",
+    albumNoteDetail: "小记详情",
+    albumEmpty: "还没有图片",
+    albumLoading: "加载中…",
+    albumLightboxHint: "滚轮缩放 · 拖拽移动 · 双击重置",
+    albumClose: "关闭",
+    albumZoomIn: "放大",
+    albumZoomOut: "缩小",
+    albumYearSuffix: "年",
+    albumMonthSuffix: "月",
+    searchArticles: "文章",
+    searchNotes: "小记",
+    searchTags: "标签",
+    searchUsers: "用户",
+    searchPrompt: "请输入搜索关键词",
+    searchNoResults: "未找到相关内容",
+    searchNoArticle: "未找到相关文章",
+    searchNoNote: "未找到相关小记",
+    searchNoTag: "未找到相关标签",
+    searchNoUser: "未找到相关用户",
+    searchHistory: "搜索历史",
+    searchHistoryEmpty: "暂无搜索历史",
+    searchHistoryClear: "清空",
+    searchLoading: "搜索中…",
+    feedLoading: "加载中…",
+    feedEnd: "— 到底了 —",
+    feedError: "加载失败，点击重试",
   },
   "zh-TW": {
     skipToContent: "跳至正文",
@@ -325,6 +385,36 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     statUsers: "訪客",
     friendsTabList: "友鏈列表",
     friendsTabApply: "友鏈申請",
+    albumTitle: "相簿",
+    albumAll: "全部",
+    albumViewNote: "查看小記",
+    albumViewPost: "查看文章",
+    albumNoteDetail: "小記詳情",
+    albumEmpty: "還沒有圖片",
+    albumLoading: "載入中…",
+    albumLightboxHint: "滾輪縮放 · 拖曳移動 · 雙擊重置",
+    albumClose: "關閉",
+    albumZoomIn: "放大",
+    albumZoomOut: "縮小",
+    albumYearSuffix: "年",
+    albumMonthSuffix: "月",
+    searchArticles: "文章",
+    searchNotes: "小記",
+    searchTags: "標籤",
+    searchUsers: "使用者",
+    searchPrompt: "請輸入搜尋關鍵詞",
+    searchNoResults: "未找到相關內容",
+    searchNoArticle: "未找到相關文章",
+    searchNoNote: "未找到相關小記",
+    searchNoTag: "未找到相關標籤",
+    searchNoUser: "未找到相關使用者",
+    searchHistory: "搜尋歷史",
+    searchHistoryEmpty: "暫無搜尋歷史",
+    searchHistoryClear: "清空",
+    searchLoading: "搜尋中…",
+    feedLoading: "載入中…",
+    feedEnd: "— 到底了 —",
+    feedError: "載入失敗，點擊重試",
   },
   en: {
     skipToContent: "Skip to content",
@@ -433,6 +523,36 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     statUsers: "Visitors",
     friendsTabList: "Friend links",
     friendsTabApply: "Apply",
+    albumTitle: "Album",
+    albumAll: "All",
+    albumViewNote: "View note",
+    albumViewPost: "View post",
+    albumNoteDetail: "Note",
+    albumEmpty: "No photos yet",
+    albumLoading: "Loading…",
+    albumLightboxHint: "Scroll to zoom · Drag to pan · Double-click to reset",
+    albumClose: "Close",
+    albumZoomIn: "Zoom in",
+    albumZoomOut: "Zoom out",
+    albumYearSuffix: "",
+    albumMonthSuffix: "",
+    searchArticles: "Posts",
+    searchNotes: "Notes",
+    searchTags: "Tags",
+    searchUsers: "Users",
+    searchPrompt: "Type something to search",
+    searchNoResults: "Nothing found",
+    searchNoArticle: "No matching posts",
+    searchNoNote: "No matching notes",
+    searchNoTag: "No matching tags",
+    searchNoUser: "No matching users",
+    searchHistory: "Recent searches",
+    searchHistoryEmpty: "No search history",
+    searchHistoryClear: "Clear",
+    searchLoading: "Searching…",
+    feedLoading: "Loading…",
+    feedEnd: "— End of feed —",
+    feedError: "Failed to load. Tap to retry",
   },
   ja: {
     skipToContent: "本文へスキップ",
@@ -541,6 +661,36 @@ const LABELS: Record<SupportedLocale, QixidiLabels> = {
     statUsers: "訪問者",
     friendsTabList: "リンク一覧",
     friendsTabApply: "リンク申請",
+    albumTitle: "アルバム",
+    albumAll: "すべて",
+    albumViewNote: "小記を見る",
+    albumViewPost: "記事を見る",
+    albumNoteDetail: "小記の詳細",
+    albumEmpty: "画像はまだありません",
+    albumLoading: "読み込み中…",
+    albumLightboxHint: "ホイールで拡大 · ドラッグで移動 · ダブルクリックでリセット",
+    albumClose: "閉じる",
+    albumZoomIn: "拡大",
+    albumZoomOut: "縮小",
+    albumYearSuffix: "年",
+    albumMonthSuffix: "月",
+    searchArticles: "記事",
+    searchNotes: "つぶやき",
+    searchTags: "タグ",
+    searchUsers: "ユーザー",
+    searchPrompt: "検索キーワードを入力してください",
+    searchNoResults: "該当する内容が見つかりません",
+    searchNoArticle: "該当する記事が見つかりません",
+    searchNoNote: "該当するつぶやきが見つかりません",
+    searchNoTag: "該当するタグが見つかりません",
+    searchNoUser: "該当するユーザーが見つかりません",
+    searchHistory: "検索履歴",
+    searchHistoryEmpty: "検索履歴はありません",
+    searchHistoryClear: "クリア",
+    searchLoading: "検索中…",
+    feedLoading: "読み込み中…",
+    feedEnd: "— 最後まで —",
+    feedError: "読み込み失敗、タップして再試行",
   },
 };
 

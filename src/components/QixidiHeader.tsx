@@ -50,6 +50,13 @@ const SearchIcon = () => (
   </svg>
 );
 
+const ClockIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+);
+
 const SunIcon = () => (
   <svg class="qx-icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="4.2" />
@@ -112,13 +119,67 @@ function renderDropdown(item: NavItem & { readonly children: readonly ThemeNavIt
   );
 }
 
+function MobileLink({ item }: { item: NavItem }) {
+  return (
+    <a
+      class={item.active ? "qx-mobile-item is-active" : "qx-mobile-item"}
+      href={item.href}
+      aria-current={item.active ? "page" : undefined}
+      target={item.external ? "_blank" : undefined}
+      rel={item.external ? "noopener noreferrer" : undefined}
+    >
+      <span>{item.label}</span>
+    </a>
+  );
+}
+
+function MobileGroup({ label, children, active }: { label: string; children: readonly ThemeNavItem[]; active?: boolean }) {
+  return (
+    <div class="qx-mobile-group" data-qx-mobile-group="">
+      <button
+        type="button"
+        class={active ? "qx-mobile-item qx-mobile-toggle is-active" : "qx-mobile-item qx-mobile-toggle"}
+        data-qx-mobile-toggle=""
+        aria-expanded="false"
+      >
+        <span>{label}</span>
+        <Chevron />
+      </button>
+      <div class="qx-mobile-sublist" hidden>
+        {children.map((child) => (
+          <a
+            class="qx-mobile-subitem"
+            href={child.href}
+            aria-current={child.active ? "page" : undefined}
+            target={child.external ? "_blank" : undefined}
+            rel={child.external ? "noopener noreferrer" : undefined}
+          >
+            {child.label}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlaceholder }: Props) {
   const allItems: NavItem[] = site.navItems.filter((item) => !isSearchItem(item as NavItem));
   const primary: NavItem[] = [];
   const overflow: NavItem[] = [];
-  for (const item of allItems) {
-    if (primary.length < MAX_PRIMARY) primary.push(item);
-    else overflow.push(item);
+  const albumIdx = allItems.findIndex((item) => /\/album\/?$/i.test((item.href.split(/[?#]/)[0] ?? "")));
+  if (albumIdx >= MAX_PRIMARY) {
+    allItems.forEach((item, idx) => {
+      if (idx < MAX_PRIMARY - 1) primary.push(item);
+    });
+    primary.push(allItems[albumIdx]!);
+    allItems.forEach((item, idx) => {
+      if (idx >= MAX_PRIMARY - 1 && idx !== albumIdx) overflow.push(item);
+    });
+  } else {
+    for (const item of allItems) {
+      if (primary.length < MAX_PRIMARY) primary.push(item);
+      else overflow.push(item);
+    }
   }
   const suggestHref = `${homeHref.replace(/\/+$/, "")}/search`;
   const showAdmin = site.embeddedAdminEnabled && readSettingBool(site, "showAdminEntry", true);
@@ -134,10 +195,10 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
           class="qx-menu-btn"
           data-qx-menu-btn=""
           aria-label={labels.menuOpen}
-          aria-controls="qx-mobile-nav"
+          aria-controls="qx-mobile-menu"
           aria-expanded="false"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <path d="M3 6h18M3 12h18M3 18h18" />
           </svg>
         </button>
@@ -150,14 +211,35 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
         </div>
 
         <div class="qx-nav-center">
-          <div class="qx-search">
+          <div
+            class="qx-search"
+            data-qx-search=""
+            data-label-history={labels.searchHistory}
+            data-label-empty={labels.searchHistoryEmpty}
+            data-label-clear={labels.searchHistoryClear}
+          >
             <button type="button" class="qx-search-btn" data-qx-search-btn="" aria-label={labels.searchSubmit}>
               <SearchIcon />
             </button>
-            <form class="qx-search-form" action={suggestHref} method="get" role="search">
+            <form class="qx-search-form" action={suggestHref} method="get" role="search" data-qx-search-form="">
               <SearchIcon />
-              <input type="search" name="q" placeholder={searchPlaceholder} aria-label={searchPlaceholder} autocomplete="off" />
+              <input
+                type="search"
+                name="q"
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                autocomplete="off"
+                data-qx-search-input=""
+              />
             </form>
+            <div class="qx-search-dropdown" data-qx-search-dropdown="" hidden>
+              <div class="qx-search-dropdown-content" data-qx-search-dropdown-content="">
+                <div class="qx-search-history-empty">
+                  <ClockIcon />
+                  <span>{labels.searchHistoryEmpty}</span>
+                </div>
+              </div>
+            </div>
           </div>
           <nav class="qx-nav" aria-label="Main Navigation">
             {primary.map((item, index) =>
@@ -201,28 +283,43 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
         </div>
       </div>
 
-      <nav id="qx-mobile-nav" class="qx-mobile-nav" aria-label="Mobile Navigation" hidden>
-        {allItems.map((item) => (
-          <div class="qx-mobile-group">
-            {renderLink(item, "qx-mobile-link")}
-            {hasChildren(item) ? (
-              <div class="qx-mobile-children">
-                {item.children.map((child) => renderLink(child as NavItem, "qx-mobile-sublink"))}
-              </div>
+      <div id="qx-mobile-menu" class="qx-mobile-menu" data-qx-mobile-menu="" hidden>
+        <div class="qx-mobile-backdrop" data-qx-mobile-close="" />
+        <div class="qx-mobile-drawer" role="dialog" aria-modal="true" aria-label={labels.menuOpen}>
+          <div class="qx-mobile-drawer-head">
+            <a class="qx-mobile-logo" href={homeHref} aria-label={site.siteName}>
+              <Droplet />
+              <span class="qx-mobile-logo-text">{site.siteName}</span>
+            </a>
+            <button type="button" class="qx-mobile-close" data-qx-mobile-close="" aria-label={labels.menuClose}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <nav class="qx-mobile-list" aria-label="Mobile Navigation">
+            {primary.map((item) =>
+              hasChildren(item) ? (
+                <MobileGroup label={item.label} children={item.children} active={isItemActive(item)} />
+              ) : (
+                <MobileLink item={item} />
+              ),
+            )}
+            {moreChildren.length > 0 ? (
+              <MobileGroup label={labels.navMore} children={moreChildren} active={overflow.some((item) => isItemActive(item))} />
             ) : null}
-          </div>
-        ))}
-        <a class="qx-mobile-link" href={suggestHref}>{labels.searchSubmit}</a>
-        {site.localeLinks.length > 1 ? (
-          <div class="qx-mobile-locales">
-            {site.localeLinks.map((link) => (
-              <a href={link.href} lang={link.locale} hreflang={link.locale} aria-current={link.active ? "page" : undefined}>
-                {link.label}
-              </a>
-            ))}
-          </div>
-        ) : null}
-      </nav>
+          </nav>
+          {site.localeLinks.length > 1 ? (
+            <div class="qx-mobile-locales">
+              {site.localeLinks.map((link) => (
+                <a href={link.href} lang={link.locale} hreflang={link.locale} aria-current={link.active ? "page" : undefined}>
+                  {link.label}
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
     </header>
   );
 }

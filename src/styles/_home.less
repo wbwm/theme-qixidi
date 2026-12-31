@@ -312,6 +312,22 @@ html.theme-qixidi.dark .qx-tab-bar.is-sticky {
   letter-spacing: 2px;
 }
 
+.qx-feed-load.is-done,
+.qx-feed-load.is-error {
+  letter-spacing: 2px;
+  opacity: 0.6;
+}
+
+.qx-feed-load.is-done .qx-feed-load-spinner,
+.qx-feed-load.is-error .qx-feed-load-spinner {
+  display: none;
+}
+
+.qx-feed-load.is-error {
+  cursor: pointer;
+  opacity: 0.9;
+}
+
 /* Pagination (shared) */
 .qx-pagination {
   display: flex;

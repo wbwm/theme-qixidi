@@ -10,6 +10,19 @@ interface Props {
   tz: string;
 }
 
+interface NoteProps {
+  site: ThemeSiteViewModel;
+  momentId: number;
+  tz: string;
+}
+
+interface SectionConfig {
+  kind: "entry" | "moment";
+  targetId: number;
+  comments: readonly CommentDTO[];
+  tz: string;
+}
+
 const EMOJI_GROUPS: Array<{ title: string; items: string[] }> = [
   { title: "常用", items: ["😀", "😂", "🤣", "😊", "😍", "🥰", "😘", "😎", "🤔", "😅", "😉", "😌", "🙃", "😢", "😭", "😤", "😡", "🥺", "😴", "🤗"] },
   { title: "手势", items: ["👍", "👎", "👏", "🙏", "🤝", "✌️", "👌", "🤞", "💪", "🫶", "👋", "🤟", "🙌", "👀"] },
@@ -67,8 +80,19 @@ function CommentAvatar({ name, avatar, cls }: { name: string; avatar: string | n
 }
 
 export function QixidiComments({ site, entryId, comments, tz }: Props) {
+  return <CommentsSection site={site} config={{ kind: "entry", targetId: entryId, comments, tz }} />;
+}
+
+/** Moment comments rendered with the same article comment UI (.qx-tcs). */
+export function QixidiNoteComments({ site, momentId, tz }: NoteProps) {
+  return <CommentsSection site={site} config={{ kind: "moment", targetId: momentId, comments: [], tz }} />;
+}
+
+function CommentsSection({ site, config }: { site: ThemeSiteViewModel; config: SectionConfig }) {
   const labels = getQixidiLabels(site.locale);
-  const all = comments ?? [];
+  const { kind, targetId, tz } = config;
+  const isMoment = kind === "moment";
+  const all = config.comments ?? [];
   const ids = new Set(all.map((c) => c.id));
   const roots = all.filter((c) => c.parentId == null || !ids.has(c.parentId));
   const repliesOf = (rootId: number) => all.filter((c) => c.parentId != null && c.parentId === rootId);
@@ -102,10 +126,12 @@ export function QixidiComments({ site, entryId, comments, tz }: Props) {
 
   return (
     <section
-      class="qx-tcs-section"
-      id="qx-comments"
+      class={isMoment ? "qx-tcs-section qx-tcs-section--note" : "qx-tcs-section"}
+      id={isMoment ? `qx-comments-${targetId}` : "qx-comments"}
       data-qx-comments=""
-      data-entry-id={String(entryId)}
+      data-comment-kind={kind}
+      data-entry-id={isMoment ? undefined : String(targetId)}
+      data-moment-id={isMoment ? String(targetId) : undefined}
       data-label-sent={labels.commentSent}
       data-label-pending={labels.commentPending}
       data-label-failed={labels.commentFailed}
@@ -151,7 +177,7 @@ export function QixidiComments({ site, entryId, comments, tz }: Props) {
           data-qx-comment-input=""
           name="content"
           rows="4"
-          maxlength="4000"
+          maxlength={isMoment ? "2000" : "4000"}
           placeholder={labels.commentPlaceholder}
           aria-label={labels.commentPlaceholder}
         />

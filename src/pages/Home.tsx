@@ -59,12 +59,19 @@ export function Home({ model, slots, render }: ThemePageProps<HomePageViewModel>
 
         {mode === "auto" ? (
           totalPages > 1 && page < totalPages ? (
-            <div class="qx-feed-load" data-qx-feed-next={nextHref} aria-live="polite">
+            <div
+              class="qx-feed-load"
+              data-qx-feed-next={nextHref}
+              data-qx-loading-label={labels.feedLoading}
+              data-qx-end-label={labels.feedEnd}
+              data-qx-error-label={labels.feedError}
+              aria-live="polite"
+            >
               <span class="qx-feed-load-spinner" aria-hidden="true" />
-              <span class="qx-feed-load-text">加载中…</span>
+              <span class="qx-feed-load-text">{labels.feedLoading}</span>
             </div>
           ) : (
-            <div class="qx-feed-end" aria-hidden="true">— 到底了 —</div>
+            <div class="qx-feed-end" aria-hidden="true">{labels.feedEnd}</div>
           )
         ) : (
           <QixidiPagination

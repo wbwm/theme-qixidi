@@ -1,6 +1,6 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { cx, InlineScript, type SsrNode, type ThemeRenderContext, type ThemeSiteViewModel } from "@openrin/theme-sdk";
-import { BODY_ENHANCE_SCRIPT, BODY_ENTRY_SCRIPT, BODY_MOMENT_COMMENTS_SCRIPT } from "../components/ThemeScripts.ts";
+import { BODY_ENHANCE_SCRIPT, BODY_ENTRY_SCRIPT } from "../components/ThemeScripts.ts";
 import { QixidiFooter } from "../components/QixidiFooter.tsx";
 import { QixidiHead } from "../components/QixidiHead.tsx";
 import { QixidiHeader } from "../components/QixidiHeader.tsx";
@@ -96,7 +96,6 @@ export function BaseLayout({
 
         <InlineScript code={BODY_ENHANCE_SCRIPT} />
         <InlineScript code={BODY_ENTRY_SCRIPT} />
-        <InlineScript code={BODY_MOMENT_COMMENTS_SCRIPT} />
         {render.bodyEndAssets}
         {render.bodyEndExtra}
       </body>

@@ -8,6 +8,8 @@ import { Archive } from "../src/pages/Archive.tsx";
 import { Moments } from "../src/pages/Moments.tsx";
 import { Tags } from "../src/pages/Tags.tsx";
 import { Friends } from "../src/pages/Friends.tsx";
+import { Search } from "../src/pages/Search.tsx";
+import { Album } from "../src/pages/Album.tsx";
 
 const outDir = resolve(process.cwd(), "../research4");
 const css = readFileSync(resolve(process.cwd(), "dist/qixidi.css"), "utf8");
@@ -44,6 +46,7 @@ const navItems = [
   { label: "友链", href: "/friends" },
   { label: "留言板", href: "/guestbook" },
   { label: "友圈", href: "/friends#feed" },
+  { label: "相册", href: "/album" },
 ];
 
 const site: any = {
@@ -222,3 +225,34 @@ const friends = [
   { id: 4, name: "慢半拍", description: "记录生活里的小确幸", avatarUrl: "https://api.dicebear.com/9.x/identicon/svg?seed=manbanpai", siteUrl: "https://example.org/", healthStatus: "unreachable" },
 ];
 write("prev-friends.html", Friends({ model: { site, friends }, slots: emptySlots, render: { ...renderHome, pathname: "/friends" } } as any));
+
+write("prev-search.html", Search({ model: { site, initialQuery: "" }, slots: emptySlots, render: { ...renderHome, pathname: "/search" } } as any));
+
+const photoSeeds: Array<[string, number, number]> = [
+  ["qxa1", 600, 900], ["qxa2", 600, 800], ["qxa3", 600, 600], ["qxa4", 600, 1000],
+  ["qxa5", 600, 720], ["qxa6", 600, 860], ["qxa7", 600, 640], ["qxa8", 600, 940],
+  ["qxa9", 600, 780], ["qxa10", 600, 660], ["qxa11", 600, 880], ["qxa12", 600, 760],
+  ["qxa13", 600, 840], ["qxa14", 600, 680], ["qxa15", 600, 900], ["qxa16", 600, 720],
+];
+const photoDates = [
+  "2026-12-22T08:00:00Z", "2026-12-19T10:00:00Z", "2026-12-11T09:00:00Z", "2026-12-08T12:00:00Z",
+  "2026-11-29T09:00:00Z", "2026-11-20T09:00:00Z", "2026-11-15T09:00:00Z", "2026-11-02T09:00:00Z",
+  "2026-10-28T09:00:00Z", "2026-10-12T09:00:00Z", "2026-09-18T09:00:00Z", "2026-09-02T09:00:00Z",
+  "2026-08-15T09:00:00Z", "2026-08-03T09:00:00Z", "2025-12-24T09:00:00Z", "2025-11-11T09:00:00Z",
+];
+const albumPhotos = photoSeeds.map(([seed, w, h], i) => {
+  const kind = i % 3 === 2 ? "moment" : "entry";
+  return {
+    id: `demo-${i}`,
+    kind,
+    url: `https://picsum.photos/seed/${seed}/${w}/${h}`,
+    original: `https://picsum.photos/seed/${seed}/1200/${Math.round((1200 * h) / w)}`,
+    date: photoDates[i],
+    href: `/post/demo-${i}`,
+    title: `示例图片 ${i + 1}`,
+    excerpt: "",
+    authorName: "龙城男人",
+    noteId: kind === "moment" ? 4 - (i % 4) : undefined,
+  };
+});
+write("prev-album.html", Album({ model: { site, photos: albumPhotos as any }, slots: emptySlots, render: { ...renderHome, pathname: "/album" } } as any));

@@ -1,6 +1,6 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { RawHtml, RinEmptyState, type ThemePageProps } from "@openrin/theme-sdk";
-import { QixidiMomentComments } from "../components/QixidiMomentComments.tsx";
+import { QixidiNoteComments } from "../components/QixidiComments.tsx";
 import { QixidiPagination } from "../components/QixidiPagination.tsx";
 import { getQixidiLabels } from "../labels.ts";
 import {
@@ -286,7 +286,7 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
                       </button>
                     </div>
 
-                    <QixidiMomentComments momentId={note.moment.id} labels={labels} />
+                    <QixidiNoteComments site={site} momentId={note.moment.id} tz={tz} />
                   </article>
                 );
               })}
