@@ -819,6 +819,14 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
       wrap.appendChild(sMk("p", "qx-search-loading-text", sLbl("loading", "搜索中…")));
       sRes.appendChild(wrap);
     };
+    var sStatSvg = (kind) => {
+      var p = kind === "views"
+        ? "<path d='M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z'/><circle cx='12' cy='12' r='3'/>"
+        : kind === "likes"
+          ? "<path d='M7 10v12'/><path d='M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z'/>"
+          : "<path d='M7.9 20A9 9 0 1 0 4 16.1L2 22Z'/>";
+      return "<svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>" + p + "</svg>";
+    };
     var sRow = (idx, href, title, excerpt, dateIso) => {
       var row = sMk("article", "qx-feed-row");
       row.style.setProperty("--delay", String(idx));
@@ -861,6 +869,8 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
               ["views", "likes", "comments"].forEach((k) => {
                 var st = sMk("span", "qx-feed-stat");
                 st.setAttribute("data-qx-feed-stat", k);
+                st.setAttribute("title", k === "views" ? "阅读" : k === "likes" ? "点赞" : "评论");
+                st.innerHTML = sStatSvg(k);
                 var v = sMk("span", null, "0");
                 v.setAttribute("data-qx-feed-stat-value", "");
                 st.appendChild(v);
