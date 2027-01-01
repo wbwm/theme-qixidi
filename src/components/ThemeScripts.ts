@@ -824,7 +824,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
       Array.prototype.slice.call(notesRoot.querySelectorAll(".qx-month-group")).forEach((g) => {
         var head = g.querySelector(".qx-month-head > span");
         if (!head) return;
-        var mm = /^(\d{4})年(\d{1,2})月$/.exec(head.textContent.trim());
+        var mm = /^(\\d{4})年(\\d{1,2})月$/.exec(head.textContent.trim());
         if (mm) groupByKey[mm[1] + "-" + parseInt(mm[2], 10)] = g;
       });
       var bindNoteLike = (btn) => {
@@ -899,8 +899,8 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
           }
           var cnt = g.querySelector(".qx-month-count");
           if (cnt) {
-            var gc = (parseInt((cnt.textContent.match(/\d+/) || ["0"])[0], 10) || 0) + 1;
-            cnt.textContent = "「" + gc + "篇」";
+            var gc = (parseInt((cnt.textContent.match(/\\d+/) || ["0"])[0], 10) || 0) + 1;
+            cnt.textContent = "「" + gc + " 篇」";
           }
           var a = d.createElement("a");
           a.className = "qx-note-item";
