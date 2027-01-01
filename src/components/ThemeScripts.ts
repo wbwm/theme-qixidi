@@ -251,6 +251,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         setLoginErr("");
         w.setTimeout(() => { if (loginUser) { try { loginUser.focus(); } catch {} } }, 30);
       };
+      w.__qxOpenLogin = openLogin;
       Array.prototype.slice.call(hdr.querySelectorAll("[data-qx-login-btn]")).forEach((btn) => {
         on(btn, "click", (e) => { e.preventDefault(); openLogin(); });
       });
@@ -1733,12 +1734,14 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     syncToc();
   }
 
-  // Comments sections: articles (.qx-tcs) and moments share the same UI/endpoints
-  Array.prototype.slice.call(d.querySelectorAll("[data-qx-comments]")).forEach((sec) => {
-  var isMoment = (sec.getAttribute("data-comment-kind") || "entry") === "moment";
-  var endpoint = isMoment ? "/api/v1/moment-comments" : "/api/v1/comments";
-  var idKey = isMoment ? "momentId" : "entryId";
-  var cEntryId = Number(sec.getAttribute(isMoment ? "data-moment-id" : "data-entry-id") || "0");
+  // Comments sections: articles, moments and essays share the same UI
+  var initComments = (sec) => {
+  var cKind = sec.getAttribute("data-comment-kind") || "entry";
+  var isMoment = cKind === "moment";
+  var isEssay = cKind === "essay";
+  var endpoint = isMoment || isEssay ? "/api/v1/moment-comments" : "/api/v1/comments";
+  var idKey = isMoment ? "momentId" : isEssay ? "essayId" : "entryId";
+  var cEntryId = Number(sec.getAttribute(isMoment ? "data-moment-id" : isEssay ? "data-essay-id" : "data-entry-id") || "0");
   if (!cEntryId) return;
   var LAB = {
     sent: sec.getAttribute("data-label-sent") || "评论已发表。",
@@ -1901,7 +1904,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     if (!list) return;
     var n = list.querySelectorAll("[data-comment-id]").length;
     var countNodes = Array.prototype.slice.call(sec.querySelectorAll("[data-qx-comment-count]"));
-    if (!isMoment) countNodes = countNodes.concat(Array.prototype.slice.call(d.querySelectorAll("[data-qx-comment-count]")));
+    if (cKind === "entry") countNodes = countNodes.concat(Array.prototype.slice.call(d.querySelectorAll("[data-qx-comment-count]")));
     countNodes.forEach((node) => {
       node.textContent = String(n);
     });
@@ -1996,6 +1999,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     var content = input.value.trim();
     if (!content) { input.focus(); return; }
     var guestName = nameInput ? nameInput.value.trim() : "";
+    if (isEssay && !guestName) guestName = "访客";
     if (nameInput) nameInput.classList.remove("is-invalid");
     if (statusEl) statusEl.textContent = "";
     if (submitBtn) submitBtn.disabled = true;
@@ -2072,11 +2076,254 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     });
     refreshCount();
   };
-  if (isMoment) {
-    fetch(endpoint + "?momentId=" + encodeURIComponent(String(cEntryId)), { headers: { Accept: "application/json" } })
+  if (isMoment || isEssay) {
+    fetch(endpoint + "?" + idKey + "=" + encodeURIComponent(String(cEntryId)), { headers: { Accept: "application/json" } })
       .then((r) => r.ok ? r.json() : null)
       .then((j) => { if (j && Array.isArray(j.items)) renderLoaded(j.items); })
       .catch(() => {});
   }
+  };
+  w.__qxInitComments = initComments;
+  Array.prototype.slice.call(d.querySelectorAll("[data-qx-comments]")).forEach(initComments);
+
+  // ---------- Reading essays: waterfall drawer, likes, filter, album modal ----------
+  var essayRoot = d.querySelector("[data-qx-essays-root]");
+  var essayDrawer = d.querySelector("[data-qx-essay-drawer]");
+  var drawerBody = essayDrawer ? essayDrawer.querySelector("[data-qx-essay-drawer-body]") : null;
+  var commentTpl = d.querySelector("[data-qx-essay-comment-tpl]");
+  var essayPrefix = essayRoot ? (essayRoot.getAttribute("data-qx-essay-prefix") || "") : "";
+  var essayCache = {};
+  var drawerOriginUrl = "";
+  var essayLabels = {
+    detail: "随笔详情",
+    category: "分类",
+    time: "时间",
+    like: "点赞",
+    comment: "评论",
+    loginRequired: "请先登录",
+    copied: "已复制链接",
+    noMore: "没有更多了",
+    loadMore: "加载更多",
+    loading: "加载中…",
+  };
+  var esc = (s) => String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  var essayDate = (iso) => {
+    var dt = new Date(iso);
+    if (isNaN(dt.getTime())) return "";
+    var p = (n) => (n < 10 ? "0" : "") + n;
+    return dt.getFullYear() + "年" + (dt.getMonth() + 1) + "月" + dt.getDate() + "日";
+  };
+  var essayClock = (iso) => {
+    var dt = new Date(iso);
+    if (isNaN(dt.getTime())) return "";
+    var p = (n) => (n < 10 ? "0" : "") + n;
+    return dt.getFullYear() + "-" + p(dt.getMonth() + 1) + "-" + p(dt.getDate());
+  };
+  var openEssayDrawer = (id) => {
+    if (!essayDrawer || !drawerBody) return;
+    if (essayDrawer.hidden) drawerOriginUrl = w.location.pathname + w.location.search;
+    essayDrawer.hidden = false;
+    r.classList.add("qx-modal-open");
+    drawerBody.innerHTML = '<div class="qx-essay-drawer-loading">' + essayLabels.loading + "</div>";
+    var renderEssay = (essay) => {
+      var src = [essay.author, essay.worksName ? "《" + essay.worksName + "》" : ""].filter(Boolean).join(" ");
+      var badges = [];
+      if (essay.groupName) badges.push('<a class="qx-essay-meta-badge" href="' + essayPrefix + '/essays?groupId=' + essay.groupId + '">' + esc(essay.groupName) + "</a>");
+      if (essay.albumName) badges.push('<a class="qx-essay-meta-badge" href="' + essayPrefix + '/essays/album/' + essay.albumId + '">' + esc(essay.albumName) + "</a>");
+      (essay.labels || []).slice(0, 8).forEach((lb) => {
+        badges.push('<a class="qx-essay-label-tag" href="' + essayPrefix + '/essays?label=' + encodeURIComponent(lb) + '">' + esc(lb) + "</a>");
+      });
+      drawerBody.innerHTML =
+        '<div class="qx-essay-detail-heading">' +
+          '<div class="qx-essay-detail-content">' + esc(essay.content) + "</div>" +
+          (src ? '<div class="qx-essay-detail-source"><span>——</span><span>' + esc(essay.author) + "</span>" + (essay.worksName ? "<span>《" + esc(essay.worksName) + "》</span>" : "") + "</div>" : "") +
+          '<div class="qx-essay-detail-divider"></div>' +
+          '<div class="qx-essay-detail-meta">' +
+            '<div class="qx-essay-detail-meta-row"><span class="qx-essay-meta-label">' + essayLabels.category + '</span><span>' + esc(essay.groupName || "—") + "</span></div>" +
+            '<div class="qx-essay-detail-meta-row"><span class="qx-essay-meta-label">' + essayLabels.time + '</span><span>' + essayDate(essay.createdAt) + "</span></div>" +
+          "</div>" +
+        "</div>" +
+        '<div class="qx-essay-meta-row">' + badges.join("") + "</div>" +
+        '<div class="qx-essay-detail-stats">' +
+          '<button type="button" class="qx-essay-stat qx-essay-like' + (essay.liked ? " is-liked" : "") + '" data-qx-essay-like="' + essay.id + '" aria-label="' + essayLabels.like + '">' +
+            '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
+            '<span data-qx-essay-like-count="">' + essay.likeTimes + "</span>" +
+          "</button>" +
+        "</div>" +
+        '<div data-qx-essay-comment-slot=""></div>';
+      var slot = drawerBody.querySelector("[data-qx-essay-comment-slot]");
+      if (slot && commentTpl) {
+        var clone = commentTpl.content.cloneNode(true);
+        var sec = clone.querySelector("[data-qx-comments]");
+        if (sec) {
+          sec.setAttribute("data-essay-id", String(essay.id));
+          sec.id = "qx-comments-" + essay.id;
+        }
+        slot.appendChild(clone);
+        if (sec && w.__qxInitComments) w.__qxInitComments(sec);
+      }
+      if (w.history && w.history.replaceState) {
+        try { w.history.replaceState(null, "", essayPrefix + "/essays/" + essay.id); } catch {}
+      }
+    };
+    if (essayCache[id]) { renderEssay(essayCache[id]); return; }
+    fetch("/api/v1/essays?id=" + encodeURIComponent(String(id)), { headers: { Accept: "application/json" } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => {
+        var essay = j && j.essay;
+        if (!essay) { drawerBody.innerHTML = '<div class="qx-essay-empty">' + essayLabels.noMore + "</div>"; return; }
+        essayCache[id] = essay;
+        renderEssay(essay);
+      })
+      .catch(() => { drawerBody.innerHTML = '<div class="qx-essay-empty">' + essayLabels.noMore + "</div>"; });
+  };
+  var closeEssayDrawer = () => {
+    if (!essayDrawer || essayDrawer.hidden) return;
+    essayDrawer.hidden = true;
+    r.classList.remove("qx-modal-open");
+    if (drawerOriginUrl && w.history && w.history.replaceState) {
+      try { w.history.replaceState(null, "", drawerOriginUrl); } catch {}
+      drawerOriginUrl = "";
+    }
+  };
+  if (essayDrawer) {
+    on(essayDrawer, "click", (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-qx-essay-drawer-close]")) { e.preventDefault(); closeEssayDrawer(); return; }
+      if (e.target.closest("[data-qx-essay-copy]")) {
+        e.preventDefault();
+        var url = w.location.href;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).catch(() => {});
+        }
+        var btn = e.target.closest("[data-qx-essay-copy]");
+        if (btn) { var old = btn.title; btn.title = essayLabels.copied; w.setTimeout(() => { btn.title = old; }, 1800); }
+        return;
+      }
+    });
+  }
+  var albumModal = d.querySelector("[data-qx-essay-album-modal]");
+  if (albumModal) {
+    on(albumModal, "click", (e) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("[data-qx-essay-album-close]")) { e.preventDefault(); albumModal.hidden = true; r.classList.remove("qx-modal-open"); }
+    });
+  }
+  on(d, "keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (albumModal && !albumModal.hidden) { albumModal.hidden = true; r.classList.remove("qx-modal-open"); }
+    closeEssayDrawer();
+  });
+  on(d, "click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    var collapse = e.target.closest("[data-qx-essay-collapse]");
+    if (collapse) {
+      var cloud = collapse.parentElement ? collapse.parentElement.querySelector(".qx-essay-tag-cloud") : null;
+      var chev = collapse.querySelector(".qx-essay-chevron");
+      if (cloud) cloud.hidden = !cloud.hidden;
+      if (chev) chev.classList.toggle("expanded", Boolean(cloud && !cloud.hidden));
+      return;
+    }
+    if (e.target.closest("[data-qx-essay-view-albums]")) {
+      if (albumModal) { albumModal.hidden = false; r.classList.add("qx-modal-open"); }
+      return;
+    }
+    var clear = e.target.closest("[data-qx-essay-clear]");
+    if (clear) { w.location.href = essayPrefix + "/essays"; return; }
+    var opener = e.target.closest("[data-qx-essay-open]");
+    if (opener) { e.preventDefault(); openEssayDrawer(opener.getAttribute("data-qx-essay-open") || "0"); return; }
+    var likeBtn = e.target.closest("[data-qx-essay-like]");
+    if (likeBtn) {
+      e.preventDefault();
+      var eid = likeBtn.getAttribute("data-qx-essay-like");
+      var cnt = likeBtn.querySelector("[data-qx-essay-like-count]");
+      fetch("/api/v1/essays/like", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ essayId: Number(eid) })
+      }).then((res) => {
+        if (res.status === 401) { if (w.__qxOpenLogin) w.__qxOpenLogin(); return null; }
+        return res.ok ? res.json() : null;
+      }).then((j) => {
+        if (!j) return;
+        likeBtn.classList.toggle("is-liked", Boolean(j.liked));
+        likeBtn.setAttribute("aria-pressed", String(Boolean(j.liked)));
+        if (cnt) cnt.textContent = String(j.likeTimes);
+        var cached = essayCache[eid];
+        if (cached) { cached.liked = Boolean(j.liked); cached.likeTimes = j.likeTimes; }
+        Array.prototype.slice.call(d.querySelectorAll('[data-qx-essay-like="' + eid + '"]')).forEach((b) => {
+          if (b === likeBtn) return;
+          b.classList.toggle("is-liked", Boolean(j.liked));
+          var c = b.querySelector("[data-qx-essay-like-count]");
+          if (c) c.textContent = String(j.likeTimes);
+        });
+      }).catch(() => {});
+      return;
+    }
+    var more = e.target.closest("[data-qx-essay-load-more]");
+    if (more) {
+      e.preventDefault();
+      var root = d.querySelector("[data-qx-essays-root]");
+      if (!root) return;
+      var q = new URLSearchParams(w.location.search);
+      var curPage = Number(q.get("page") || "1") || 1;
+      var nextPage = curPage + 1;
+      q.set("page", String(nextPage));
+      more.disabled = true;
+      more.textContent = essayLabels.loading;
+      fetch("/api/v1/essays?" + q.toString(), { headers: { Accept: "application/json" } })
+        .then((r) => r.ok ? r.json() : null)
+        .then((j) => {
+          if (!j || !Array.isArray(j.rows) || j.rows.length === 0) {
+            more.remove();
+            var area = root.querySelector("[data-qx-essay-load-area]");
+            if (area) area.innerHTML = '<div class="qx-essay-no-more">' + essayLabels.noMore + "</div>";
+            return;
+          }
+          var cards = j.rows.map((item) => {
+            var a = document.createElement("article");
+            a.className = "qx-essay-card";
+            a.setAttribute("data-qx-essay-id", String(item.id));
+            var meta = [];
+            if (item.groupName) meta.push('<a class="qx-essay-meta-badge" href="' + essayPrefix + '/essays?groupId=' + item.groupId + ">" + esc(item.groupName) + "</a>");
+            if (item.albumName) meta.push('<a class="qx-essay-meta-badge" href="' + essayPrefix + '/essays?albumId=' + item.albumId + ">" + esc(item.albumName) + "</a>");
+            (item.labels || []).slice(0, 4).forEach((lb) => {
+              meta.push('<a class="qx-essay-meta-badge" href="' + essayPrefix + '/essays?label=' + encodeURIComponent(lb) + "># " + esc(lb) + "</a>");
+            });
+            a.innerHTML =
+              '<div class="qx-essay-card-content" data-qx-essay-open="' + item.id + '" role="button" tabindex="0">' + esc(item.content) + "</div>" +
+              '<div class="qx-essay-card-source"><span class="qx-essay-author-name">' + esc(item.author) + "</span>" +
+                (item.worksName ? '<span class="qx-essay-work-name">《' + esc(item.worksName) + "》</span>" : "") + "</div>" +
+              '<div class="qx-essay-card-meta">' + meta.join("") + "</div>" +
+              '<div class="qx-essay-card-footer"><div class="qx-essay-footer-left"><span class="qx-essay-time">' + essayClock(item.createdAt) + "</span></div>" +
+                '<button type="button" class="qx-essay-stat qx-essay-like' + (item.liked ? " is-liked" : "") + '" data-qx-essay-like="' + item.id + '">' +
+                  '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
+                  '<span data-qx-essay-like-count="">' + item.likeTimes + "</span></button></div>";
+            return a;
+          });
+          var cols = root.querySelectorAll("[data-qx-essay-col]");
+          var mob = root.querySelector("[data-qx-essay-mobile-list]");
+          cards.forEach((card, idx) => {
+            if (cols.length) cols[idx % cols.length].appendChild(card);
+            if (mob) {
+              var copy = card.cloneNode(true);
+              mob.appendChild(copy);
+            }
+          });
+          var loaded = Number(root.getAttribute("data-qx-loaded") || "0") + j.rows.length;
+          root.setAttribute("data-qx-loaded", String(loaded));
+          more.disabled = false;
+          more.textContent = essayLabels.loadMore;
+          if (j.total != null && loaded >= j.total) {
+            more.remove();
+            var area = root.querySelector("[data-qx-essay-load-area]");
+            if (area) area.innerHTML = '<div class="qx-essay-no-more">' + essayLabels.noMore + "</div>";
+          }
+        })
+        .catch(() => { more.disabled = false; more.textContent = essayLabels.loadMore; });
+      return;
+    }
   });
 })();`);

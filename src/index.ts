@@ -6,6 +6,9 @@ import { Archive } from "./pages/Archive.tsx";
 import { Categories } from "./pages/Categories.tsx";
 import { CategoryDetail } from "./pages/CategoryDetail.tsx";
 import { Entry } from "./pages/Entry.tsx";
+import { EssayAlbum } from "./pages/EssayAlbum.tsx";
+import { EssayDetail } from "./pages/EssayDetail.tsx";
+import { Essays } from "./pages/Essays.tsx";
 import { Friends } from "./pages/Friends.tsx";
 import { Home } from "./pages/Home.tsx";
 import { Moments } from "./pages/Moments.tsx";
@@ -33,6 +36,9 @@ export const themeQixidi = defineTheme({
     Friends,
     Search,
     Album,
+    Essays,
+    EssayAlbum,
+    EssayDetail,
     NotFound,
   },
 });

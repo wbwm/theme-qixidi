@@ -16,8 +16,15 @@ interface NoteProps {
   tz: string;
 }
 
+interface EssayProps {
+  site: ThemeSiteViewModel;
+  essayId: number;
+  comments: readonly CommentDTO[];
+  tz: string;
+}
+
 interface SectionConfig {
-  kind: "entry" | "moment";
+  kind: "entry" | "moment" | "essay";
   targetId: number;
   comments: readonly CommentDTO[];
   tz: string;
@@ -88,10 +95,16 @@ export function QixidiNoteComments({ site, momentId, tz }: NoteProps) {
   return <CommentsSection site={site} config={{ kind: "moment", targetId: momentId, comments: [], tz }} />;
 }
 
+/** Essay comments rendered with the same article comment UI (.qx-tcs). */
+export function QixidiEssayComments({ site, essayId, comments, tz }: EssayProps) {
+  return <CommentsSection site={site} config={{ kind: "essay", targetId: essayId, comments, tz }} />;
+}
+
 function CommentsSection({ site, config }: { site: ThemeSiteViewModel; config: SectionConfig }) {
   const labels = getQixidiLabels(site.locale);
   const { kind, targetId, tz } = config;
   const isMoment = kind === "moment";
+  const isEssay = kind === "essay";
   const all = config.comments ?? [];
   const ids = new Set(all.map((c) => c.id));
   const roots = all.filter((c) => c.parentId == null || !ids.has(c.parentId));
@@ -126,12 +139,13 @@ function CommentsSection({ site, config }: { site: ThemeSiteViewModel; config: S
 
   return (
     <section
-      class={isMoment ? "qx-tcs-section qx-tcs-section--note" : "qx-tcs-section"}
-      id={isMoment ? `qx-comments-${targetId}` : "qx-comments"}
+      class={isMoment || isEssay ? "qx-tcs-section qx-tcs-section--note" : "qx-tcs-section"}
+      id={isMoment || isEssay ? `qx-comments-${targetId}` : "qx-comments"}
       data-qx-comments=""
       data-comment-kind={kind}
-      data-entry-id={isMoment ? undefined : String(targetId)}
+      data-entry-id={isMoment || isEssay ? undefined : String(targetId)}
       data-moment-id={isMoment ? String(targetId) : undefined}
+      data-essay-id={isEssay ? String(targetId) : undefined}
       data-label-sent={labels.commentSent}
       data-label-pending={labels.commentPending}
       data-label-failed={labels.commentFailed}

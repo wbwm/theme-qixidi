@@ -207,6 +207,84 @@ export interface SearchPageViewModel {
   initialQuery: string;
 }
 
+export interface EssayDTO {
+  id: number;
+  content: string;
+  author: string;
+  worksName: string;
+  groupId: number | null;
+  groupName: string;
+  albumId: number | null;
+  albumName: string;
+  labels: string[];
+  likeTimes: number;
+  liked: boolean;
+  commentCount: number;
+  createdAt: string;
+}
+
+export interface EssayGroupDTO {
+  id: number;
+  name: string;
+  sortOrder: number;
+  count: number;
+}
+
+export interface EssayAlbumDTO {
+  id: number;
+  name: string;
+  cover: string;
+  brief: string;
+  createdAt: string;
+  count: number;
+}
+
+export interface EssayStatDTO {
+  author: string;
+  count: number;
+}
+
+export interface EssayLabelStatDTO {
+  label: string;
+  count: number;
+}
+
+export interface EssaysPageViewModel {
+  site: ThemeSiteViewModel;
+  prefix: string;
+  groups: EssayGroupDTO[];
+  albums: EssayAlbumDTO[];
+  totalAlbums: number;
+  popularAuthors: EssayStatDTO[];
+  popularLabels: EssayLabelStatDTO[];
+  essays: EssayDTO[];
+  total: number;
+  page: number;
+  pageSize: number;
+  filters: {
+    groupId: number | null;
+    albumId: number | null;
+    label: string;
+    author: string;
+    albumName: string;
+  };
+}
+
+export interface EssayAlbumPageViewModel {
+  site: ThemeSiteViewModel;
+  prefix: string;
+  album: EssayAlbumDTO | null;
+  essays: EssayDTO[];
+}
+
+export interface EssayDetailViewModel {
+  site: ThemeSiteViewModel;
+  prefix: string;
+  essay: EssayDTO | null;
+  initialComments: CommentDTO[];
+  siteTitle: string;
+}
+
 export interface EntryPageSlots extends ThemeBaseSlots {
   entryMeta?: SsrNode;
   beforeContent?: SsrNode;
