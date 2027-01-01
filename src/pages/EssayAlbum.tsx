@@ -1,7 +1,6 @@
 import type { ThemePageProps } from "@openrin/theme-sdk";
-import { EssayMetaBadges, essayHref } from "../components/EssayParts.tsx";
+import { EssayMetaBadges, essayHref, formatEssayDate, formatEssayRelative } from "../components/EssayParts.tsx";
 import { getEssayLabels } from "../essay-labels.ts";
-import { formatDateInTz, formatRelativeTime } from "../lib/format-time.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { EssayAlbumPageViewModel } from "../types.ts";
 
@@ -50,7 +49,7 @@ export function EssayAlbum({ model, slots, render }: ThemePageProps<EssayAlbumPa
                 {L.essayCount(album.count)}
               </span>
               <span class="qx-essay-album-stat">
-                {formatDateInTz(album.createdAt, "Asia/Shanghai")}
+                {formatEssayDate(album.createdAt)}
               </span>
             </div>
           </div>
@@ -65,6 +64,7 @@ export function EssayAlbum({ model, slots, render }: ThemePageProps<EssayAlbumPa
                   {essay.content}
                 </div>
                 <div class="qx-essay-card-source">
+                  <span class="qx-essay-source-sep">——</span>
                   <span class="qx-essay-author-name">{essay.author}</span>
                   {essay.worksName ? <span class="qx-essay-work-name">《{essay.worksName}》</span> : null}
                 </div>
@@ -89,7 +89,7 @@ export function EssayAlbum({ model, slots, render }: ThemePageProps<EssayAlbumPa
                       <span>{essay.commentCount}</span>
                     </span>
                     <span class="qx-essay-time">
-                      {formatRelativeTime(essay.createdAt, "Asia/Shanghai")}
+                      {formatEssayRelative(essay.createdAt)}
                     </span>
                   </div>
                   <a class="qx-essay-detail-link" href={essayHref(prefix, `/essays/${essay.id}`)}>

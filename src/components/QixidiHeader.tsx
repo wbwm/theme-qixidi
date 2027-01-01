@@ -167,8 +167,12 @@ export function QixidiHeader({ site, labels, homeHref, headerActions, searchPlac
   const navItems: NavItem[] = site.navItems.filter((item) => !isSearchItem(item as NavItem));
   // Honor the backend navigation "fold" divider: items before it stay in the
   // primary bar, items after it (folded: true) go into the "More" menu.
-  const primary: NavItem[] = navItems.filter((item) => !item.folded);
-  const folded: NavItem[] = navItems.filter((item) => Boolean(item.folded));
+  const isPrimaryPluginNav = (item: NavItem) => {
+    const path = (item.href.split(/[?#]/)[0] ?? "").replace(/\/+$/, "");
+    return path === "/essays" || path.endsWith("/essays");
+  };
+  const primary: NavItem[] = navItems.filter((item) => !item.folded || isPrimaryPluginNav(item));
+  const folded: NavItem[] = navItems.filter((item) => Boolean(item.folded) && !isPrimaryPluginNav(item));
   const foldedActive = folded.some((item) => isItemActive(item));
   const suggestHref = `${homeHref.replace(/\/+$/, "")}/search`;
   const showAuth = Boolean((site.modules as Record<string, boolean | undefined>)["auth"]);
