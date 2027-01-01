@@ -717,8 +717,9 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
     noteItems.forEach((it) => {
       on(it, "click", (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-        e.preventDefault();
         var id = it.getAttribute("data-qx-note-id");
+        if (mobMq.matches && id) { e.preventDefault(); w.location.assign("/moment/" + id); return; }
+        e.preventDefault();
         if (id) activateNote(id, true);
       });
     });
@@ -910,8 +911,9 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
           a.innerHTML = '<span class="qx-note-date">' + escHtml(meta ? meta.monthDay : "") + '</span><span class="qx-note-title"><span class="qx-note-title-text">' + escHtml(title) + "</span>" + (rich ? ICON_DOC : "") + "</span>";
           on(a, "click", (e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-            e.preventDefault();
             var nid = a.getAttribute("data-qx-note-id");
+            if (mobMq.matches && nid) { e.preventDefault(); w.location.assign("/moment/" + nid); return; }
+            e.preventDefault();
             if (nid) activateNote(nid, true);
           });
           g.appendChild(a);

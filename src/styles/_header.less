@@ -179,19 +179,17 @@
   min-width: 0;
   height: 40px;
   padding: 6px 14px;
-  border: 1px solid var(--qx-border);
+  border: none;
   border-radius: var(--qx-radius-full);
   background: var(--qx-surface);
   color: var(--qx-ink-muted);
   transition: all var(--qx-trans);
 
   &:hover {
-    border-color: var(--qx-primary);
     background: var(--qx-surface-dim);
   }
 
   &:focus-within {
-    border-color: transparent;
     box-shadow: none;
     background: var(--qx-surface-dim);
   }
@@ -200,6 +198,8 @@
     flex: 1;
     min-width: 0;
     width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
     border: none;
     outline: none;
     background: transparent;
@@ -207,6 +207,12 @@
     font-size: 15px;
     line-height: 1.4;
     color: var(--qx-ink);
+
+    &:focus,
+    &:focus-visible {
+      border: none;
+      outline: none;
+    }
 
     &::placeholder {
       color: var(--qx-ink-faint);
