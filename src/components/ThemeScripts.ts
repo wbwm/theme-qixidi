@@ -1361,7 +1361,7 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
       if (aDrwAuthor) aDrwAuthor.textContent = author;
       if (aDrwTitle) aDrwTitle.textContent = title0;
       if (aDrwContent) aDrwContent.innerHTML = "";
-      if (aDrwOpen) aDrwOpen.href = (aMomentsPath.endsWith("/") ? aMomentsPath.slice(0, -1) : aMomentsPath) + "/" + id;
+      if (aDrwOpen) aDrwOpen.href = (aMomentsPath.endsWith("/") ? aMomentsPath.slice(0, -1) : aMomentsPath).replace(/moments$/, "moment") + "/" + id;
       aDrw.hidden = false;
       aLockScroll(true);
       var dbody = aDrw.querySelector("[data-qx-album-drawer-body]");

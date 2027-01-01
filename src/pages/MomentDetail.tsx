@@ -51,7 +51,7 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
   const labels = getQixidiLabels(site.locale);
   const ui = getUiText(site.locale);
   const tz = resolveSiteTimeZone(site);
-  const detailPath = moment ? `${prefix}/moments/${moment.id}` : `${prefix}/moments`;
+  const detailPath = moment ? `${prefix}/moment/${moment.id}` : `${prefix}/moments`;
   const momentsPath = `${prefix}/moments`;
 
   if (!moment) {
@@ -89,7 +89,7 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
       title={title}
       description={title}
       bodyClass="qx-page-moments qx-page-moment-detail"
-      canonicalPath={`/moments/${moment.id}`}
+      canonicalPath={`/moment/${moment.id}`}
     >
       <div class="qx-notes-page" data-qx-notes="">
         <div class="qx-notes-container">
@@ -114,12 +114,12 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
                     <span class="qx-note-title"><span class="qx-note-title-text">← 返回时光小记</span></span>
                   </a>
                   {nextId ? (
-                    <a class="qx-note-item" href={`${prefix}/moments/${nextId}`}>
+                    <a class="qx-note-item" href={`${prefix}/moment/${nextId}`}>
                       <span class="qx-note-title"><span class="qx-note-title-text">← 更早一条</span></span>
                     </a>
                   ) : null}
                   {prevId ? (
-                    <a class="qx-note-item" href={`${prefix}/moments/${prevId}`}>
+                    <a class="qx-note-item" href={`${prefix}/moment/${prevId}`}>
                       <span class="qx-note-title"><span class="qx-note-title-text">较新一条 →</span></span>
                     </a>
                   ) : null}

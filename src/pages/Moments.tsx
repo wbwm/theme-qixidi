@@ -211,7 +211,7 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
                       <div class="qx-actions-right">
                         <a
                           class="qx-detail-btn"
-                          href={`/moments/${id}`}
+                          href={`/moment/${id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           title="在新窗口打开"
@@ -226,7 +226,7 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
                           type="button"
                           class="qx-detail-btn"
                           data-qx-share=""
-                          data-qx-share-url={`/moments/${id}`}
+                          data-qx-share-url={`/moment/${id}`}
                           title="分享"
                           aria-label="分享"
                         >
