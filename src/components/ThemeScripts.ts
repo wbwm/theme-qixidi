@@ -2148,7 +2148,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
         '<div class="qx-essay-meta-row">' + badges.join("") + "</div>" +
         '<div class="qx-essay-detail-stats">' +
           '<button type="button" class="qx-essay-stat qx-essay-like' + (essay.liked ? " is-liked" : "") + '" data-qx-essay-like="' + essay.id + '" aria-label="' + essayLabels.like + '">' +
-            '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
+            '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
             '<span data-qx-essay-like-count="">' + essay.likeTimes + "</span>" +
           "</button>" +
         "</div>" +
@@ -2299,7 +2299,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
               '<div class="qx-essay-card-meta">' + meta.join("") + "</div>" +
               '<div class="qx-essay-card-footer"><div class="qx-essay-footer-left"><span class="qx-essay-time">' + essayClock(item.createdAt) + "</span></div>" +
                 '<button type="button" class="qx-essay-stat qx-essay-like' + (item.liked ? " is-liked" : "") + '" data-qx-essay-like="' + item.id + '">' +
-                  '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
+                  '<svg class="qx-essay-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 0.5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>' +
                   '<span data-qx-essay-like-count="">' + item.likeTimes + "</span></button></div>";
             return a;
           });
