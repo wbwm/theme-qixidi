@@ -1,12 +1,6 @@
 import { RawHtml, type ThemePageProps } from "@openrin/theme-sdk";
 import { QixidiNoteComments } from "../components/QixidiComments.tsx";
-import { getQixidiLabels } from "../labels.ts";
-import {
-  formatDateTimeInTz,
-  getDatePartsInTz,
-  monthShortEn,
-  resolveSiteTimeZone,
-} from "../lib/format-time.ts";
+import { getDatePartsInTz, monthShortEn, resolveSiteTimeZone } from "../lib/format-time.ts";
 import { getUiText } from "../lib/text.ts";
 import { BaseLayout } from "../layouts/BaseLayout.tsx";
 import type { MomentDetailViewModel } from "../types.ts";
@@ -24,7 +18,7 @@ function stripInlineMd(text: string): string {
     .trim();
 }
 
-function noteHeading(contentMd: string, createdAt: string, tz: string): string {
+function noteHeading(contentMd: string): string {
   for (const line of (contentMd || "").split(/\r?\n/)) {
     const t = line.trim();
     if (!t || /^!\[/.test(t)) continue;
@@ -41,14 +35,8 @@ function stripLeadingTitle(html: string, title: string): string {
   return html;
 }
 
-function authorInitial(name: string): string {
-  const trimmed = (name || "").trim();
-  return trimmed ? trimmed.charAt(0).toUpperCase() : "?";
-}
-
 export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDetailViewModel>) {
-  const { site, prefix, moment, author, prevId, nextId } = model;
-  const labels = getQixidiLabels(site.locale);
+  const { site, prefix, moment, author } = model;
   const ui = getUiText(site.locale);
   const tz = resolveSiteTimeZone(site);
   const detailPath = moment ? `${prefix}/moment/${moment.id}` : `${prefix}/moments`;
@@ -66,11 +54,10 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
   }
 
   const date = getDatePartsInTz(moment.createdAt, tz);
-  const title = noteHeading(moment.contentMd, moment.createdAt, tz);
+  const title = noteHeading(moment.contentMd);
   const day = date?.day ?? "";
   const mon = date?.month ? monthShortEn(date.month) : "";
   const year = date?.year ?? "";
-  const timeText = formatDateTimeInTz(moment.createdAt, tz);
   let html = stripLeadingTitle(moment.renderedHtml || "", title);
   if (moment.media.length > 0) {
     html += moment.media
@@ -79,7 +66,6 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
   }
   html = html.replace(INLINE_MEDIA_RE, "$1");
   const authorName = author?.displayName || site.siteName;
-  const avatarUrl = author?.avatarUrl || "";
 
   return (
     <BaseLayout
@@ -88,117 +74,53 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
       headerActions={slots.headerActions}
       title={title}
       description={title}
-      bodyClass="qx-page-moments qx-page-moment-detail"
+      bodyClass="qx-page-moment-detail"
       canonicalPath={`/moment/${moment.id}`}
     >
-      <div class="qx-notes-page" data-qx-notes="">
-        <div class="qx-notes-container">
-          <section class="qx-notes-list-wrap" aria-label={ui.moments}>
-            <div class="qx-notes-list">
-              <div class="qx-notes-list-head">
-                <div class="qx-notes-head-left">
-                  <h1 class="qx-notes-title">{ui.moments}</h1>
-                </div>
-              </div>
-              <div class="qx-notes-scroll">
-                <div class="qx-month-group">
-                  <div class="qx-month-head"><span>动态详情</span></div>
-                  <a class="qx-note-item is-active" href={detailPath}>
-                    <span class="qx-note-date">{day}</span>
-                    <span class="qx-note-title"><span class="qx-note-title-text">{title}</span></span>
-                  </a>
-                </div>
-                <div class="qx-month-group">
-                  <div class="qx-month-head"><span>导航</span></div>
-                  <a class="qx-note-item" href={momentsPath}>
-                    <span class="qx-note-title"><span class="qx-note-title-text">← 返回时光小记</span></span>
-                  </a>
-                  {nextId ? (
-                    <a class="qx-note-item" href={`${prefix}/moment/${nextId}`}>
-                      <span class="qx-note-title"><span class="qx-note-title-text">← 更早一条</span></span>
-                    </a>
-                  ) : null}
-                  {prevId ? (
-                    <a class="qx-note-item" href={`${prefix}/moment/${prevId}`}>
-                      <span class="qx-note-title"><span class="qx-note-title-text">较新一条 →</span></span>
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="qx-notes-detail-wrap" aria-live="polite">
-            <article
-              class="qx-note-detail is-active"
-              data-qx-note-detail={String(moment.id)}
-              id={`note-${moment.id}`}
-            >
-              <div class="qx-detail-actions">
-                <div class="qx-actions-left" />
-                <div class="qx-actions-right">
-                  <a
-                    class="qx-detail-btn"
-                    href={momentsPath}
-                    title="返回动态列表"
-                    aria-label="返回动态列表"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M11 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-5" />
-                      <path d="M10 14 20 4M15 4h5v5" />
-                    </svg>
-                  </a>
-                  <button
-                    type="button"
-                    class="qx-detail-btn"
-                    data-qx-share=""
-                    data-qx-share-url={detailPath}
-                    title="分享"
-                    aria-label="分享"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="6" cy="12" r="3" />
-                      <circle cx="18" cy="6" r="3" />
-                      <circle cx="18" cy="18" r="3" />
-                      <path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4" />
-                    </svg>
-                  </button>
-                </div>
+      <div class="qx-moment-detail-page" data-qx-notes="">
+        <div class="qx-md-main">
+          <div class="qx-md-column">
+            <article class="qx-md-card" data-qx-note-detail={String(moment.id)} id={`note-${moment.id}`}>
+              <div class="qx-md-actions">
+                <button
+                  type="button"
+                  class="qx-detail-btn"
+                  data-qx-share=""
+                  data-qx-share-url={detailPath}
+                  title="分享"
+                  aria-label="分享"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="6" cy="12" r="3" />
+                    <circle cx="18" cy="6" r="3" />
+                    <circle cx="18" cy="18" r="3" />
+                    <path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4" />
+                  </svg>
+                </button>
               </div>
 
-              <div class="qx-detail-content">
-                <header class="qx-detail-header">
-                  <div class="qx-detail-meta">
-                    <div class="qx-detail-date">
-                      <span class="qx-date-day">{day}</span>
-                      <span class="qx-date-month">{mon}</span>
-                      <span class="qx-date-year">{year}</span>
-                    </div>
-                    <span class="qx-detail-divider" aria-hidden="true">·</span>
-                    <span class="qx-detail-author">
-                      {avatarUrl ? (
-                        <img class="qx-detail-avatar" src={avatarUrl} alt="" width="22" height="22" loading="lazy" />
-                      ) : (
-                        <span class="qx-detail-avatar qx-detail-avatar--fallback" aria-hidden="true">
-                          {authorInitial(authorName)}
-                        </span>
-                      )}
-                      <span>{authorName}</span>
-                    </span>
+              <header class="qx-md-header">
+                <div class="qx-detail-meta">
+                  <div class="qx-detail-date">
+                    <span class="qx-date-day">{day}</span>
+                    <span class="qx-date-month">{mon}</span>
+                    <span class="qx-date-year">{year}</span>
                   </div>
-                  <h1 class="qx-detail-title">{title}</h1>
-                  <time class="qx-detail-time" datetime={moment.createdAt}>{timeText}</time>
-                </header>
-                {html ? (
-                  <div class="qx-detail-body">
-                    <div class="markdown-body rin-prose">
-                      <RawHtml html={html} />
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+                  <span class="qx-detail-divider" aria-hidden="true">·</span>
+                  <span class="qx-md-author">{authorName}</span>
+                </div>
+                <h1 class="qx-detail-title">{title}</h1>
+              </header>
 
-              <div class="qx-detail-footer">
+              {html ? (
+                <div class="qx-md-body">
+                  <div class="markdown-body rin-prose">
+                    <RawHtml html={html} />
+                  </div>
+                </div>
+              ) : null}
+
+              <div class="qx-md-footer">
                 <button
                   type="button"
                   class="qx-like"
@@ -212,10 +134,10 @@ export function MomentDetail({ model, slots, render }: ThemePageProps<MomentDeta
                   <span class="qx-like-count">0</span>
                 </button>
               </div>
-
-              <QixidiNoteComments site={site} momentId={moment.id} tz={tz} />
             </article>
-          </section>
+
+            <QixidiNoteComments site={site} momentId={moment.id} tz={tz} />
+          </div>
         </div>
       </div>
     </BaseLayout>

@@ -1,7 +1,6 @@
 import { buildLocalizedPath } from "@openrin/i18n/routing";
 import { RawHtml, RinEmptyState, type ThemePageProps } from "@openrin/theme-sdk";
 import { QixidiNoteComments } from "../components/QixidiComments.tsx";
-import { QixidiPagination } from "../components/QixidiPagination.tsx";
 import { getQixidiLabels } from "../labels.ts";
 import {
   formatDateTimeInTz,
@@ -72,9 +71,7 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
   const ui = getUiText(site.locale);
   const tz = resolveSiteTimeZone(site);
   const total = model.total ?? moments.length;
-  const page = Math.max(1, model.page ?? 1);
   const pageSize = Math.max(1, model.pageSize ?? 20);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   const sorted = [...moments].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
@@ -128,7 +125,15 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
           <RinEmptyState title={site.t("moments.empty")} />
         </div>
       ) : (
-        <div class="qx-notes-page" data-qx-notes="">
+        <div
+          class="qx-notes-page"
+          data-qx-notes=""
+          data-qx-notes-api="/api/v1/moments"
+          data-qx-notes-total={String(total)}
+          data-qx-notes-page-size={String(pageSize)}
+          data-qx-notes-loaded={String(notes.length)}
+          data-qx-tz={tz}
+        >
           <div class="qx-notes-container">
             <section class="qx-notes-list-wrap" aria-label={ui.moments}>
               <div class="qx-notes-list">
@@ -186,6 +191,14 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
                       })}
                     </div>
                   ))}
+                  {notes.length < total ? (
+                    <div class="qx-notes-load-more" data-qx-notes-more="">
+                      <svg class="qx-notes-load-spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M21 12a9 9 0 1 1-6.2-8.56" />
+                      </svg>
+                      <span class="qx-notes-load-text">加载中…</span>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </section>
@@ -292,16 +305,6 @@ export function Moments({ model, slots, render }: ThemePageProps<MomentsPageView
                 );
               })}
             </section>
-          </div>
-
-          <div class="qx-notes-pagination">
-            <QixidiPagination
-              page={page}
-              totalPages={totalPages}
-              prevLabel={labels.prevPage}
-              nextLabel={labels.nextPage}
-              hrefTarget={{ basePath: "/moments", locale: site.locale, defaultLocale: site.defaultLocale }}
-            />
           </div>
 
           {hasCode || hasMath || hasProseImages ? (

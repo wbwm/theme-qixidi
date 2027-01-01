@@ -60,6 +60,13 @@ export const HEAD_QIXIDI_SCRIPT = compactInlineJs(`(() => {
     r.classList.toggle("light", !dk);
   } catch {}
   try {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get("groupId") || qs.get("albumId") || qs.get("label") || qs.get("author")) {
+      r.classList.add("qx-essay-filter-pending");
+      setTimeout(function () { r.classList.remove("qx-essay-filter-pending"); }, 3000);
+    }
+  } catch {}
+  try {
     var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
     var p0 = location.pathname;
     var isHome = p0 === "/" || p0 === "/en" || p0 === "/en/";
@@ -751,6 +758,258 @@ export const BODY_ENHANCE_SCRIPT = compactInlineJs(`(() => {
         try { localStorage.setItem("qx-likes", JSON.stringify(likes)); } catch {}
       });
     });
+
+    // ---------- Scroll-load more notes (mirrors yuziwei.cn time-notes list) ----------
+    var notesScroll = notesRoot.querySelector(".qx-notes-scroll");
+    var notesSentinel = notesRoot.querySelector("[data-qx-notes-more]");
+    var detailWrap = notesRoot.querySelector(".qx-notes-detail-wrap");
+    var notesApi = notesRoot.getAttribute("data-qx-notes-api") || "/api/v1/moments";
+    var notesTotal = parseInt(notesRoot.getAttribute("data-qx-notes-total") || "0", 10) || 0;
+    var notesPageSize = parseInt(notesRoot.getAttribute("data-qx-notes-page-size") || "20", 10) || 20;
+    var notesLoaded = parseInt(notesRoot.getAttribute("data-qx-notes-loaded") || "0", 10) || 0;
+    var notesTz = notesRoot.getAttribute("data-qx-tz") || "";
+    var notesBusy = false;
+    var notesObserver = null;
+    if (notesSentinel && notesScroll && detailWrap) {
+      var escHtml = (s) => String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/[\\x22]/g, "&quot;")
+        .replace(/[\\x27]/g, "&#39;");
+      var stripPlain = (s) => String(s || "")
+        .replace(/[\\x60]{3}[\\s\\S]*?[\\x60]{3}/g, " ")
+        .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, " ")
+        .replace(/\\[([^\\]]*)\\]\\([^)]*\\)/g, "$1")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/[#>*\\x60~\\-]+/g, " ")
+        .replace(/\\s+/g, " ")
+        .trim();
+      var noteTitleOf = (md) => {
+        var lines = String(md || "").split(/\\r?\\n/);
+        for (var li = 0; li < lines.length; li++) {
+          var t = lines[li].trim();
+          if (!t || /^!\\[/.test(t)) continue;
+          var plain = stripPlain(t);
+          if (plain) return plain;
+        }
+        return "小记";
+      };
+      var notesDate = (iso) => {
+        try {
+          var dt = new Date(iso);
+          if (isNaN(dt.getTime())) return null;
+          var tzOpt = notesTz ? { timeZone: notesTz } : {};
+          var p = {};
+          new Intl.DateTimeFormat("en-US", Object.assign({}, tzOpt, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })).formatToParts(dt).forEach((x) => { p[x.type] = x.value; });
+          if (p.hour === "24") p.hour = "00";
+          var mi = parseInt(p.month, 10) || 0;
+          var MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+          return {
+            year: p.year,
+            monthNum: mi,
+            monthDay: p.month + "-" + p.day,
+            monthLabel: p.year + "年" + mi + "月",
+            monEn: MON[mi - 1] || "",
+            day: p.day,
+            dateTime: p.year + "-" + p.month + "-" + p.day + " " + p.hour + ":" + p.minute,
+          };
+        } catch { return null; }
+      };
+      var ICON_OPEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-5"/><path d="M10 14 20 4M15 4h5v5"/></svg>';
+      var ICON_SHARE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></svg>';
+      var ICON_HEART = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 13.6 12 21l-7.5-7.4A5 5 0 1 1 12 7a5 5 0 1 1 7.5 6.6Z"/></svg>';
+      var ICON_DOC = '<svg class="qx-note-doc" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>';
+      var groupByKey = {};
+      Array.prototype.slice.call(notesRoot.querySelectorAll(".qx-month-group")).forEach((g) => {
+        var head = g.querySelector(".qx-month-head > span");
+        if (!head) return;
+        var mm = /^(\d{4})年(\d{1,2})月$/.exec(head.textContent.trim());
+        if (mm) groupByKey[mm[1] + "-" + parseInt(mm[2], 10)] = g;
+      });
+      var bindNoteLike = (btn) => {
+        var key = btn.getAttribute("data-qx-like") || "";
+        syncLike(btn, Boolean(likes[key]));
+        on(btn, "click", (e) => {
+          e.preventDefault();
+          var next = !btn.classList.contains("is-liked");
+          syncLike(btn, next);
+          if (next) likes[key] = 1; else delete likes[key];
+          try { localStorage.setItem("qx-likes", JSON.stringify(likes)); } catch {}
+        });
+      };
+      var bindNoteShare = (btn) => {
+        on(btn, "click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          var shareAttr = btn.getAttribute("data-qx-share-url") || "";
+          var url = shareAttr ? new URL(shareAttr, w.location.origin).href : w.location.href;
+          var done = () => {
+            btn.classList.add("is-copied");
+            btn.setAttribute("title", btn.getAttribute("data-copied") || "已复制");
+            w.setTimeout(() => { btn.classList.remove("is-copied"); }, 1400);
+          };
+          if (navigator.share) { navigator.share({ title: d.title, url }).then(done).catch(() => { copyShareUrl(url).then(done); }); return; }
+          copyShareUrl(url).then(done);
+        });
+      };
+      var buildComments = (id) => {
+        var tpl = notesRoot.querySelector("[data-qx-comments]");
+        if (!tpl || !w.__qxInitComments) return null;
+        var sec = tpl.cloneNode(true);
+        sec.removeAttribute("id");
+        sec.setAttribute("id", "qx-comments-" + id);
+        sec.setAttribute("data-moment-id", id);
+        sec.removeAttribute("data-entry-id");
+        sec.removeAttribute("data-essay-id");
+        var cnt2 = sec.querySelector("[data-qx-comment-count]");
+        if (cnt2) cnt2.textContent = "0";
+        var listEl = sec.querySelector("[data-qx-comment-list]");
+        if (listEl) listEl.textContent = "";
+        var emptyEl = sec.querySelector("[data-qx-comment-empty]");
+        if (emptyEl) emptyEl.hidden = false;
+        var st = sec.querySelector("[data-qx-comment-status]");
+        if (st) st.textContent = "";
+        var ri = sec.querySelector("[data-qx-reply-info]");
+        if (ri) ri.hidden = true;
+        var ta = sec.querySelector("[data-qx-comment-input]");
+        if (ta) ta.value = "";
+        var nm = sec.querySelector("[data-qx-comment-name]");
+        if (nm) { nm.value = ""; nm.classList.remove("is-invalid"); }
+        w.__qxInitComments(sec);
+        return sec;
+      };
+      var appendNotes = (items) => {
+        items.forEach((m) => {
+          var id = String(m.id);
+          var meta = notesDate(m.createdAt);
+          var title = noteTitleOf(m.contentMd);
+          var rich = /<img\\b|<pre\\b|<ul\\b|<ol\\b|<blockquote\\b|<h[1-6]\\b|<table\\b/.test(m.renderedHtml || "");
+          var key = meta ? meta.year + "-" + meta.monthNum : "unknown";
+          var g = groupByKey[key];
+          if (!g) {
+            g = d.createElement("div");
+            g.className = "qx-month-group";
+            var head = d.createElement("div");
+            head.className = "qx-month-head";
+            head.innerHTML = "<span>" + escHtml(meta ? meta.monthLabel : "小记") + '</span><span class="qx-month-count">「0篇」</span>';
+            g.appendChild(head);
+            notesScroll.insertBefore(g, notesSentinel);
+            groupByKey[key] = g;
+          }
+          var cnt = g.querySelector(".qx-month-count");
+          if (cnt) {
+            var gc = (parseInt((cnt.textContent.match(/\d+/) || ["0"])[0], 10) || 0) + 1;
+            cnt.textContent = "「" + gc + "篇」";
+          }
+          var a = d.createElement("a");
+          a.className = "qx-note-item";
+          a.href = "#note-" + id;
+          a.setAttribute("data-qx-note-id", id);
+          a.setAttribute("data-qx-note-path", "/moments#note-" + id);
+          a.innerHTML = '<span class="qx-note-date">' + escHtml(meta ? meta.monthDay : "") + '</span><span class="qx-note-title"><span class="qx-note-title-text">' + escHtml(title) + "</span>" + (rich ? ICON_DOC : "") + "</span>";
+          on(a, "click", (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            var nid = a.getAttribute("data-qx-note-id");
+            if (nid) activateNote(nid, true);
+          });
+          g.appendChild(a);
+          noteItems.push(a);
+          var bodyHtml = m.renderedHtml || "";
+          var lead = bodyHtml.match(/^\\s*<p>([\\s\\S]*?)<\\/p>/);
+          if (lead && stripPlain(lead[1]) === title) bodyHtml = bodyHtml.slice(lead[0].length).trim();
+          (m.media || []).forEach((u) => {
+            var src = typeof u === "string" ? u : "";
+            var lowSrc = src.toLowerCase();
+            if (!src || (lowSrc.indexOf("http://") !== 0 && lowSrc.indexOf("https://") !== 0 && lowSrc.indexOf("//") !== 0 && src.charAt(0) !== "/")) return;
+            bodyHtml += '<p><img src="' + escHtml(src) + '" alt="" loading="lazy" decoding="async"></p>';
+          });
+          var authorName = String(m.authorName || "");
+          var avatar = String(m.authorAvatar || "");
+          var authorBlock = avatar && avatar.charAt(0) === "/"
+            ? '<img class="qx-detail-avatar" src="' + escHtml(avatar) + '" alt="" width="22" height="22" loading="lazy" />'
+            : '<span class="qx-detail-avatar qx-detail-avatar--fallback" aria-hidden="true">' + escHtml((authorName.trim().charAt(0) || "?").toUpperCase()) + "</span>";
+          var art = d.createElement("article");
+          art.className = "qx-note-detail";
+          art.setAttribute("data-qx-note-detail", id);
+          art.setAttribute("data-qx-path", "/moments#note-" + id);
+          art.setAttribute("id", "note-" + id);
+          art.hidden = true;
+          art.innerHTML =
+            '<div class="qx-detail-actions"><div class="qx-actions-left"></div><div class="qx-actions-right">' +
+              '<a class="qx-detail-btn" href="/moment/' + id + '" target="_blank" rel="noopener noreferrer" title="在新窗口打开" aria-label="在新窗口打开">' + ICON_OPEN + "</a>" +
+              '<button type="button" class="qx-detail-btn" data-qx-share="" data-qx-share-url="/moment/' + id + '" title="分享" aria-label="分享">' + ICON_SHARE + "</button></div></div>" +
+            '<div class="qx-detail-content"><header class="qx-detail-header"><div class="qx-detail-meta">' +
+              '<div class="qx-detail-date"><span class="qx-date-day">' + escHtml(meta ? meta.day : "") + '</span><span class="qx-date-month">' + escHtml(meta ? meta.monEn : "") + '</span><span class="qx-date-year">' + escHtml(meta ? meta.year : "") + "</span></div>" +
+              '<span class="qx-detail-divider" aria-hidden="true">·</span><span class="qx-detail-author">' + authorBlock + "<span>" + escHtml(authorName) + "</span></span></div>" +
+              '<h1 class="qx-detail-title">' + escHtml(title) + '</h1><time class="qx-detail-time" datetime="' + escHtml(m.createdAt) + '">' + escHtml(meta ? meta.dateTime : "") + "</time></header>" +
+              (bodyHtml ? '<div class="qx-detail-body"><div class="markdown-body rin-prose">' + bodyHtml + "</div></div>" : "") + "</div>" +
+            '<div class="qx-detail-footer"><button type="button" class="qx-like" data-qx-like="moment-' + id + '" data-base-count="0" title="点赞">' + ICON_HEART + '<span class="qx-like-count">0</span></button></div>';
+          var sec = buildComments(id);
+          if (sec) art.appendChild(sec);
+          detailWrap.appendChild(art);
+          noteDetails.push(art);
+          Array.prototype.slice.call(art.querySelectorAll("[data-qx-like]")).forEach(bindNoteLike);
+          Array.prototype.slice.call(art.querySelectorAll("[data-qx-share]")).forEach(bindNoteShare);
+        });
+      };
+      var setNotesText = (text) => {
+        var txt = notesSentinel.querySelector(".qx-notes-load-text");
+        if (txt) txt.textContent = text;
+      };
+      var markNotesDone = () => {
+        notesSentinel.classList.add("is-done");
+        var sp = notesSentinel.querySelector(".qx-notes-load-spinner");
+        if (sp) sp.style.display = "none";
+        setNotesText("— 到底了 —");
+        if (notesObserver) { notesObserver.disconnect(); notesObserver = null; }
+      };
+      var loadNotesMore = () => {
+        if (notesBusy) return;
+        if (notesLoaded >= notesTotal) { markNotesDone(); return; }
+        notesBusy = true;
+        notesSentinel.classList.remove("is-error", "is-done");
+        notesSentinel.classList.add("is-loading");
+        var sp = notesSentinel.querySelector(".qx-notes-load-spinner");
+        if (sp) sp.style.display = "";
+        setNotesText("加载中…");
+        fetch(notesApi + "?limit=" + notesPageSize + "&offset=" + notesLoaded, { headers: { Accept: "application/json" } })
+          .then((res) => { if (!res.ok) throw new Error("http " + res.status); return res.json(); })
+          .then((j) => {
+            if (!j || !Array.isArray(j.items) || !j.items.length) { markNotesDone(); return; }
+            appendNotes(j.items);
+            notesLoaded += j.items.length;
+            notesRoot.setAttribute("data-qx-notes-loaded", String(notesLoaded));
+            if (j.total != null ? notesLoaded >= j.total : notesLoaded >= notesTotal) markNotesDone();
+          })
+          .catch(() => {
+            notesSentinel.classList.remove("is-loading");
+            notesSentinel.classList.add("is-error");
+            var sp2 = notesSentinel.querySelector(".qx-notes-load-spinner");
+            if (sp2) sp2.style.display = "none";
+            setNotesText("加载失败，点击重试");
+          })
+          .then(() => { notesBusy = false; notesSentinel.classList.remove("is-loading"); });
+      };
+      on(notesSentinel, "click", () => {
+        if (!notesSentinel.classList.contains("is-error")) return;
+        loadNotesMore();
+      });
+      if ("IntersectionObserver" in w) {
+        notesObserver = new IntersectionObserver((entries) => {
+          entries.forEach((en) => { if (en.isIntersecting && !notesSentinel.classList.contains("is-error")) loadNotesMore(); });
+        }, { rootMargin: "240px 0px" });
+        notesObserver.observe(notesSentinel);
+      } else {
+        on(notesScroll, "scroll", () => {
+          if (notesSentinel.getBoundingClientRect().top < w.innerHeight + 240) loadNotesMore();
+        }, { passive: true });
+        on(w, "scroll", () => {
+          if (notesSentinel.getBoundingClientRect().top < w.innerHeight + 240) loadNotesMore();
+        }, { passive: true });
+      }
+    }
   }
 
   // Entry rail: jump to comments
@@ -2337,7 +2596,8 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     var aid = q.get("albumId");
     var lb = q.get("label");
     var au = q.get("author");
-    if (!gid && !aid && !lb && !au) return;
+    if (!gid && !aid && !lb && !au) { d.documentElement.classList.remove("qx-essay-filter-pending"); return; }
+    var reveal = () => { d.documentElement.classList.remove("qx-essay-filter-pending"); };
     var api = new URLSearchParams();
     if (gid) api.set("groupId", gid);
     if (aid) api.set("albumId", aid);
@@ -2360,7 +2620,8 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
         }
         renderEssayList(j.rows, j.total || 0, text);
       })
-      .catch(() => {});
+      .catch(reveal)
+      .then(reveal);
   };
   applyEssayQuery();
 

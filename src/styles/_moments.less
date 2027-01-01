@@ -411,8 +411,122 @@
   border-top: 1px solid var(--qx-border);
 }
 
-.qx-notes-pagination {
-  padding: 6px 16px 8px;
+/* ---------- Standalone moment detail page (mirrors yuziwei.cn/time-notes/:id) ---------- */
+.qx-moment-detail-page {
+  .qx-md-main {
+    display: flex;
+    justify-content: center;
+    padding: 32px 24px;
+  }
+
+  .qx-md-column {
+    width: 100%;
+    max-width: 800px;
+  }
+
+  .qx-md-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--qx-surface);
+    border: 1px solid var(--qx-border);
+    border-radius: var(--qx-radius-md);
+  }
+
+  .qx-md-actions {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    display: flex;
+    gap: 4px;
+  }
+
+  .qx-md-header {
+    padding: 24px 32px;
+  }
+
+  .qx-md-author {
+    color: var(--qx-ink-muted);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .qx-md-body {
+    padding: 24px 32px 32px;
+
+    .markdown-body {
+      font-size: 17px;
+      line-height: 1.7;
+
+      img {
+        width: auto;
+        max-width: 100%;
+        max-height: 640px;
+        border-radius: var(--qx-radius-md);
+        margin: 0.4em auto;
+        object-fit: contain;
+      }
+
+      p:has(> img:only-child) {
+        text-align: center;
+      }
+
+      p:has(> img:only-child) + p:has(> img:only-child) img {
+        margin-top: 10px;
+      }
+    }
+  }
+
+  .qx-md-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 10px 32px;
+    border-top: 1px solid var(--qx-border);
+  }
+
+  .qx-tcs-section {
+    margin: 16px 0 0;
+    padding: 18px 0 24px;
+    border-top: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .qx-moment-detail-page {
+    .qx-md-main { padding: 16px; }
+    .qx-md-header { padding: 18px 16px 14px; }
+    .qx-md-body { padding: 0 16px 16px; }
+    .qx-md-footer { padding: 8px 16px; }
+    .qx-detail-title { font-size: 21px; }
+    .qx-date-day { font-size: 23px; }
+  }
+}
+
+/* Scroll-load more notes */
+.qx-notes-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  color: var(--qx-ink-muted);
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+}
+
+.qx-notes-load-spinner {
+  display: none;
+  animation: qx-notes-spin 0.9s linear infinite;
+}
+
+.qx-notes-load-more.is-loading .qx-notes-load-spinner { display: block; }
+.qx-notes-load-more.is-error { cursor: pointer; }
+.qx-notes-load-more.is-error .qx-notes-load-text { color: var(--qx-danger, #c0564f); }
+
+@keyframes qx-notes-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* Responsive moments */

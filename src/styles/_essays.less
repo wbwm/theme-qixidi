@@ -1,4 +1,14 @@
 /* ---------- Reading essays (mirrors yuziwei.cn/reading-essays) ---------- */
+/* Filter pending: hide the unfiltered list until the client-side filter renders */
+html.qx-essay-filter-pending {
+  .qx-essay-waterfall,
+  .qx-essay-mobile-list,
+  .qx-essay-filter-status,
+  .qx-essay-load-area {
+    visibility: hidden;
+  }
+}
+
 @keyframes qx-essay-card-in {
   0% { opacity: 0; transform: translateY(16px); }
   100% { opacity: 1; transform: translateY(0); }
@@ -138,7 +148,7 @@
   margin-bottom: 16px;
   overflow: hidden;
   color: var(--qx-ink);
-  font-size: 15px;
+  font-size: var(--qx-text-base);
   line-height: var(--qx-leading-relaxed);
   white-space: pre-wrap;
   overflow-wrap: break-word;
@@ -611,7 +621,7 @@
   gap: 6px;
   margin-bottom: 24px;
   color: var(--qx-ink-muted);
-  font-size: 16px;
+  font-size: var(--qx-text-base);
   font-style: italic;
 }
 
@@ -862,7 +872,6 @@
   .qx-essay-waterfall { display: none; }
   .qx-essay-mobile-list { display: flex; flex-direction: column; gap: 12px; }
   .qx-essay-card { margin-bottom: 0; padding: 16px; }
-  .qx-essay-card-content { font-size: 16px; }
   .qx-essay-card-footer,
   .qx-essay-album-item-footer { padding-top: 10px; }
   .qx-essay-modal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

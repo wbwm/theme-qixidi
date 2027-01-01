@@ -164,10 +164,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 220px;
-  width: 220px;
+  flex: 0 1 240px;
+  width: 240px;
   min-width: 0;
-  height: 36px;
+  height: 40px;
 }
 
 .qx-search-form {
@@ -177,7 +177,7 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 36px;
+  height: 40px;
   padding: 6px 14px;
   border: 1px solid var(--qx-border);
   border-radius: var(--qx-radius-full);
@@ -191,8 +191,9 @@
   }
 
   &:focus-within {
-    border-color: var(--qx-primary);
-    box-shadow: 0 0 0 3px rgba(61, 90, 128, 0.14);
+    border-color: transparent;
+    box-shadow: none;
+    background: var(--qx-surface-dim);
   }
 
   input {
