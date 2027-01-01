@@ -2125,7 +2125,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     if (!essayDrawer || !drawerBody) return;
     if (essayDrawer.hidden) drawerOriginUrl = w.location.pathname + w.location.search;
     essayDrawer.hidden = false;
-    r.classList.add("qx-modal-open");
+    d.documentElement.classList.add("qx-modal-open");
     drawerBody.innerHTML = '<div class="qx-essay-drawer-loading">' + essayLabels.loading + "</div>";
     var renderEssay = (essay) => {
       var src = [essay.author, essay.worksName ? "《" + essay.worksName + "》" : ""].filter(Boolean).join(" ");
@@ -2182,7 +2182,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
   var closeEssayDrawer = () => {
     if (!essayDrawer || essayDrawer.hidden) return;
     essayDrawer.hidden = true;
-    r.classList.remove("qx-modal-open");
+    d.documentElement.classList.remove("qx-modal-open");
     if (drawerOriginUrl && w.history && w.history.replaceState) {
       try { w.history.replaceState(null, "", drawerOriginUrl); } catch {}
       drawerOriginUrl = "";
@@ -2208,12 +2208,12 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
   if (albumModal) {
     on(albumModal, "click", (e) => {
       if (!(e.target instanceof Element)) return;
-      if (e.target.closest("[data-qx-essay-album-close]")) { e.preventDefault(); albumModal.hidden = true; r.classList.remove("qx-modal-open"); }
+      if (e.target.closest("[data-qx-essay-album-close]")) { e.preventDefault(); albumModal.hidden = true; d.documentElement.classList.remove("qx-modal-open"); }
     });
   }
   on(d, "keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (albumModal && !albumModal.hidden) { albumModal.hidden = true; r.classList.remove("qx-modal-open"); }
+    if (albumModal && !albumModal.hidden) { albumModal.hidden = true; d.documentElement.classList.remove("qx-modal-open"); }
     closeEssayDrawer();
   });
   on(d, "click", (e) => {
@@ -2227,7 +2227,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
       return;
     }
     if (e.target.closest("[data-qx-essay-view-albums]")) {
-      if (albumModal) { albumModal.hidden = false; r.classList.add("qx-modal-open"); }
+      if (albumModal) { albumModal.hidden = false; d.documentElement.classList.add("qx-modal-open"); }
       return;
     }
     var clear = e.target.closest("[data-qx-essay-clear]");
