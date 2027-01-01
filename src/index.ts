@@ -11,6 +11,7 @@ import { EssayDetail } from "./pages/EssayDetail.tsx";
 import { Essays } from "./pages/Essays.tsx";
 import { Friends } from "./pages/Friends.tsx";
 import { Home } from "./pages/Home.tsx";
+import { MomentDetail } from "./pages/MomentDetail.tsx";
 import { Moments } from "./pages/Moments.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
 import { Search } from "./pages/Search.tsx";
@@ -33,6 +34,7 @@ export const themeQixidi = defineTheme({
     Categories,
     CategoryDetail,
     Moments,
+    MomentDetail,
     Friends,
     Search,
     Album,

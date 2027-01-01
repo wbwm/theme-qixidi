@@ -177,6 +177,28 @@ export interface MomentsPageViewModel {
   pageSize?: number;
 }
 
+export interface MomentDetailViewModel {
+  site: ThemeSiteViewModel;
+  prefix: string;
+  moment: {
+    id: number;
+    authorId: number;
+    contentMd: string;
+    renderedHtml: string;
+    media: string[];
+    createdAt: string;
+    updatedAt: string;
+  } | null;
+  author: {
+    id: number;
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+  } | null;
+  prevId: number | null;
+  nextId: number | null;
+}
+
 export interface FriendsPageViewModel {
   site: ThemeSiteViewModel;
   friends: FriendDTO[];
