@@ -2018,6 +2018,16 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     cancel: sec.getAttribute("data-label-cancel") || "取消回复"
   };
   var list = sec.querySelector("[data-qx-comment-list]");
+  if (list) {
+    Array.prototype.slice.call(list.querySelectorAll(".qx-tcs-item")).forEach((it) => {
+      if (!it._replyList) {
+        var rl = it.querySelector(".qx-tcs-reply-list");
+        if (rl) it._replyList = rl;
+        var rid = it.getAttribute("data-comment-id");
+        if (rid) it._rootId = rid;
+      }
+    });
+  }
   var emptyEl = sec.querySelector("[data-qx-comment-empty]");
   var input = sec.querySelector("[data-qx-comment-input]");
   var submitBtn = sec.querySelector("[data-qx-comment-submit]");
