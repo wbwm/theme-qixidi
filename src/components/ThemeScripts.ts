@@ -2272,7 +2272,7 @@ export const BODY_ENTRY_SCRIPT = compactInlineJs(`(() => {
     var payload = {};
     payload[idKey] = cEntryId;
     payload.content = content;
-    if (replying) payload.parentId = replying.id;
+    if (replying) { var pid = Number(replying.id); if (pid > 0) payload.parentId = pid; }
     if (guestName) payload.guestName = guestName;
     if (emailInput && emailInput.value.trim()) payload.guestEmail = emailInput.value.trim();
     try { if (guestName) localStorage.setItem("qx-guest", JSON.stringify({ name: guestName })); } catch {}
